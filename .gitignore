@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+
+# SQLite runtime files
+*.db-shm
+*.db-wal
+
+# Temp / debug
+backend/C:*
+*.png
+post_response.html
+
+# Claude Code internal
+.claude/
+
+# Nested duplicate (OneDrive artefact)
+taste-skill-main/
+
+# Env / secrets
+.env
+.env.local

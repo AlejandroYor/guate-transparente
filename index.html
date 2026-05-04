@@ -282,7 +282,7 @@
                     )}
                   </div>
                   <div><ModalidadPill modalidad={c.modalidad} /></div>
-                  <div style={{ fontSize:13, fontFamily:'Space Mono', color:'#f5f5f5' }}>{fmt(c.monto)}</div>
+                  <div style={{ fontSize:13, fontFamily:'Space Mono', color: c.monto > 0 ? '#f5f5f5' : '#525252' }}>{c.monto > 0 ? fmt(c.monto) : '—'}</div>
                   <div>
                     <span style={{ fontSize:13, fontFamily:'Space Mono', fontWeight:700, color:riskColor(c.riesgo) }}>{c.riesgo}</span>
                     <RiskBar value={c.riesgo} />
@@ -317,7 +317,7 @@
                 <RiskPill value={detail.riesgo} />
               </div>
               <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:16, marginBottom:20 }}>
-                {[{l:'Contratista',v:detail.contratista},{l:'Monto',v:fmtFull(detail.monto)},{l:'Modalidad',v:detail.modalidad},{l:'Fecha',v:detail.fecha}].map((item,i) => (
+                {[{l:'Contratista',v:detail.contratista||'—'},{l:'Monto',v:detail.monto>0?fmtFull(detail.monto):'Pendiente'},{l:'Modalidad',v:detail.modalidad},{l:'Fecha',v:detail.fecha}].map((item,i) => (
                   <div key={i}>
                     <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>{item.l}</div>
                     <div style={{ fontSize:13, color:'#f5f5f5', fontWeight:500 }}>{item.v}</div>
@@ -846,11 +846,10 @@
 
             {/* Stats */}
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))', gap:12, marginBottom:32 }}>
-              <StatCard label="Contratos rastreados" value={stats?.total_contratos?.toLocaleString('es-GT')||'—'} sub="Año fiscal 2024" icon={<Icon.File />} loading={statsLoading} />
-              <StatCard label="Gasto total" value={fmt(stats?.monto_total)} sub={stats ? fmtFull(stats.monto_total) : '—'} icon={<Icon.Trend />} loading={statsLoading} />
-              <StatCard label="Contratos de riesgo" value={stats?.contratos_riesgo_alto?.toLocaleString()||'—'} sub={stats ? `${fmt(stats.monto_riesgo)} en exposición` : '—'} accent="#ef4444" icon={<Icon.Alert />} loading={statsLoading} />
+              <StatCard label="Contratos rastreados" value={stats?.total_contratos?.toLocaleString('es-GT')||'—'} sub="Fuente: Guatecompras.gt" icon={<Icon.File />} loading={statsLoading} />
+              <StatCard label="Con señales de riesgo" value={stats?.contratos_riesgo_alto?.toLocaleString()||'—'} sub="Modalidad o patrón irregular" accent="#ef4444" icon={<Icon.Alert />} loading={statsLoading} />
               <StatCard label="Alertas activas" value={stats?.alertas_activas?.toString()||'—'} sub={`${stats?.alertas_criticas||0} críticas`} accent="#f59e0b" icon={<Icon.Alert />} loading={statsLoading} />
-              <StatCard label="Ahorro potencial" value={fmt(stats?.ahorro_potencial)} sub="Si se eliminan irregularidades" accent="#10b981" icon={<Icon.Shield />} loading={statsLoading} />
+              <StatCard label="Última actualización" value={stats ? new Date(stats.ultima_actualizacion).toLocaleDateString('es-GT') : '—'} sub="Datos en tiempo real" accent="#10b981" icon={<Icon.Shield />} loading={statsLoading} />
             </div>
 
             {/* Tabs */}

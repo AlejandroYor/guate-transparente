@@ -1,0 +1,20 @@
+{
+  "name": "guatetransparente-backend",
+  "version": "1.0.0",
+  "description": "Scraper y API para rastreo de gasto público guatemalteco",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "seed": "node src/seed.js",
+    "scrape": "node src/scrapers/index.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.7",
+    "cheerio": "^1.0.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.1",
+    "node-cron": "^3.0.3",
+    "axios-retry": "^4.5.0"
+  }
+}
