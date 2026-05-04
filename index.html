@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GuateTransparente — Rastreador de Gasto Público</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Space Grotesk"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+        }
+      }
+    };
+  </script>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: #09090b;
+      color: #f5f5f5;
+      font-family: 'Space Grotesk', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+    .row-hover:hover { background: rgba(255,255,255,0.02); }
+
+    .tab-active   { color: #f5f5f5; border-bottom: 2px solid #f59e0b; }
+    .tab-inactive { color: #737373; border-bottom: 2px solid transparent; }
+    .tab-inactive:hover { color: #a3a3a3; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 4px; font-size: 11px;
+      font-family: 'Space Mono', monospace; font-weight: 700;
+      letter-spacing: 0.04em; border: 1px solid;
+    }
+
+    @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .live-dot { animation: pulse-dot 2s ease-in-out infinite; }
+
+    @keyframes bar-fill { from{transform:scaleX(0)} to{transform:scaleX(1)} }
+    .bar-animate { animation: bar-fill 1s cubic-bezier(0.16,1,0.3,1) forwards; transform-origin: left; }
+
+    @keyframes skeleton-pulse { 0%,100%{opacity:0.4} 50%{opacity:0.8} }
+    .skeleton { background: rgba(255,255,255,0.06); border-radius: 4px; animation: skeleton-pulse 1.5s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useMemo, useRef } = React;
+
+    /* ─── API ──────────────────────────────────────────────────────────────── */
+    const API_BASE = 'http://localhost:3001';
+
+    async function apiFetch(path, opts) {
+      const res = await fetch(API_BASE + path, { signal: opts?.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function useAPI(path, deps = []) {
+      const [data, setData]     = useState(null);
+      const [loading, setLoading] = useState(false);
+      const [error, setError]   = useState(null);
+
+      useEffect(() => {
+        if (!path) { setData(null); setLoading(false); return; }
+        const ctrl = new AbortController();
+        setLoading(true);
+        apiFetch(path, { signal: ctrl.signal })
+          .then(d => { setData(d); setError(null); })
+          .catch(e => { if (e.name !== 'AbortError') setError(e.message); })
+          .finally(() => setLoading(false));
+        return () => ctrl.abort();
+      }, deps);
+
+      return { data, loading, error };
+    }
+
+    /* ─── UTILS ────────────────────────────────────────────────────────────── */
+    function fmt(n) {
+      if (!n) return 'Q0';
+      if (n >= 1e9) return `Q${(n/1e9).toFixed(1)}B`;
+      if (n >= 1e6) return `Q${(n/1e6).toFixed(1)}M`;
+      if (n >= 1e3) return `Q${(n/1e3).toFixed(0)}K`;
+      return `Q${n}`;
+    }
+    function fmtFull(n) { return 'Q' + (n||0).toLocaleString('es-GT'); }
+
+    function riskLabel(r) {
+      if (r >= 75) return 'CRÍTICO';
+      if (r >= 55) return 'ALTO';
+      if (r >= 35) return 'MEDIO';
+      return 'BAJO';
+    }
+    function riskColor(r) {
+      if (r >= 75) return '#ef4444';
+      if (r >= 55) return '#f59e0b';
+      if (r >= 35) return '#eab308';
+      return '#10b981';
+    }
+    function riskBgStyle(r) {
+      const c = riskColor(r);
+      return { background: `${c}12`, borderColor: `${c}33`, color: c };
+    }
+
+    function severityColor(s) {
+      return s==='critical'?'#ef4444':s==='high'?'#f59e0b':s==='medium'?'#eab308':'#10b981';
+    }
+    function severityLabel(s) {
+      return s==='critical'?'CRÍTICO':s==='high'?'ALTO':s==='medium'?'MEDIO':'BAJO';
+    }
+
+    /* ─── ICONS ────────────────────────────────────────────────────────────── */
+    const Icon = {
+      Shield:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+      Alert:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+      Search:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+      ChevRight:()=><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>,
+      ExtLink:()=><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
+      Trend:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>,
+      Net:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="3"/><circle cx="4" cy="19" r="3"/><circle cx="20" cy="19" r="3"/><line x1="12" y1="8" x2="4" y2="16"/><line x1="12" y1="8" x2="20" y2="16"/></svg>,
+      File:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
+      Build:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>,
+      X:()=><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+      Refresh:()=><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.3"/></svg>,
+    };
+
+    /* ─── PRIMITIVES ───────────────────────────────────────────────────────── */
+    function RiskBar({ value }) {
+      return (
+        <div style={{ height:3, background:'rgba(255,255,255,0.06)', borderRadius:2, overflow:'hidden' }}>
+          <div className="bar-animate" style={{ height:'100%', width:`${value}%`, background:riskColor(value), borderRadius:2 }} />
+        </div>
+      );
+    }
+
+    function RiskPill({ value }) {
+      return (
+        <span className="pill" style={riskBgStyle(value)}>
+          {riskLabel(value)} {value}
+        </span>
+      );
+    }
+
+    function ModalidadPill({ modalidad }) {
+      const isCD  = modalidad === 'Compra Directa';
+      const isCot = modalidad === 'Cotización';
+      const color  = isCD ? '#ef4444' : isCot ? '#f59e0b' : '#10b981';
+      const bg     = isCD ? 'rgba(239,68,68,0.08)' : isCot ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)';
+      const border = isCD ? 'rgba(239,68,68,0.2)'  : isCot ? 'rgba(245,158,11,0.2)'  : 'rgba(16,185,129,0.2)';
+      return <span className="pill" style={{ color, background:bg, borderColor:border }}>{modalidad}</span>;
+    }
+
+    function Skeleton({ w='100%', h=16 }) {
+      return <div className="skeleton" style={{ width:w, height:h }} />;
+    }
+
+    function StatCard({ label, value, sub, accent, icon, loading }) {
+      return (
+        <div style={{ border:'1px solid rgba(255,255,255,0.06)', background:'rgba(255,255,255,0.02)', borderRadius:8, padding:'20px 24px' }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
+            <span style={{ fontSize:11, color:'#737373', fontFamily:'Space Mono', letterSpacing:'0.06em', textTransform:'uppercase' }}>{label}</span>
+            {icon && <span style={{ color:accent||'#737373', opacity:0.8 }}>{icon}</span>}
+          </div>
+          {loading
+            ? <Skeleton h={32} w="60%" />
+            : <div style={{ fontSize:28, fontWeight:700, letterSpacing:'-0.02em', color:accent||'#f5f5f5', lineHeight:1 }}>{value}</div>
+          }
+          {sub && <div style={{ marginTop:8, fontSize:12, color:'#737373' }}>{loading ? <Skeleton h={12} w="80%" /> : sub}</div>}
+        </div>
+      );
+    }
+
+    /* ─── TAB: CONTRATOS ───────────────────────────────────────────────────── */
+    function TabContratos() {
+      const [search, setSearch]       = useState('');
+      const [searchInput, setSearchInput] = useState('');
+      const [modalidad, setModalidad] = useState('');
+      const [sort, setSort]           = useState('riesgo');
+      const [page, setPage]           = useState(1);
+      const [selected, setSelected]   = useState(null);
+
+      const qs = new URLSearchParams({ q:search, modalidad, sort, page, limit:15 });
+      const { data, loading } = useAPI(`/api/contratos?${qs}`, [search, modalidad, sort, page]);
+
+      const contratos = data?.data || [];
+      const total     = data?.total || 0;
+
+      // Buscar contrato seleccionado
+      const { data: detail } = useAPI(selected ? `/api/contratos/${selected}` : null, [selected]);
+
+      function handleSearch(e) {
+        e.preventDefault();
+        setSearch(searchInput);
+        setPage(1);
+      }
+
+      return (
+        <div>
+          {/* Filters */}
+          <form onSubmit={handleSearch} style={{ display:'flex', gap:12, marginBottom:20, flexWrap:'wrap' }}>
+            <div style={{ flex:1, minWidth:200, display:'flex', alignItems:'center', gap:8, border:'1px solid rgba(255,255,255,0.08)', borderRadius:6, padding:'8px 12px', background:'rgba(255,255,255,0.02)' }}>
+              <span style={{ color:'#737373', flexShrink:0 }}><Icon.Search /></span>
+              <input value={searchInput} onChange={e => setSearchInput(e.target.value)}
+                placeholder="Buscar contrato, empresa, ministerio..."
+                style={{ background:'transparent', border:'none', outline:'none', color:'#f5f5f5', fontSize:13, width:'100%', fontFamily:'Space Grotesk' }}
+              />
+              {searchInput && <button type="button" onClick={() => { setSearchInput(''); setSearch(''); setPage(1); }} style={{ color:'#737373', flexShrink:0 }}><Icon.X /></button>}
+            </div>
+            <select value={modalidad} onChange={e => { setModalidad(e.target.value); setPage(1); }}
+              style={{ background:'rgba(255,255,255,0.02)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:6, padding:'8px 12px', color:'#f5f5f5', fontSize:13, fontFamily:'Space Grotesk', outline:'none' }}>
+              <option value="">Todas las modalidades</option>
+              <option value="Compra Directa">Compra Directa</option>
+              <option value="Cotización">Cotización</option>
+              <option value="Licitación Pública">Licitación Pública</option>
+            </select>
+            <select value={sort} onChange={e => { setSort(e.target.value); setPage(1); }}
+              style={{ background:'rgba(255,255,255,0.02)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:6, padding:'8px 12px', color:'#f5f5f5', fontSize:13, fontFamily:'Space Grotesk', outline:'none' }}>
+              <option value="riesgo">Ordenar: Riesgo</option>
+              <option value="monto">Ordenar: Monto</option>
+              <option value="fecha">Ordenar: Fecha</option>
+            </select>
+          </form>
+
+          <div style={{ fontSize:11, color:'#737373', fontFamily:'Space Mono', marginBottom:12 }}>
+            {loading ? '...' : `${total} contratos encontrados`}
+          </div>
+
+          {/* Table */}
+          <div style={{ border:'1px solid rgba(255,255,255,0.06)', borderRadius:8, overflow:'hidden' }}>
+            <div style={{ display:'grid', gridTemplateColumns:'180px 1fr 140px 100px 80px 40px', padding:'10px 16px', borderBottom:'1px solid rgba(255,255,255,0.06)', background:'rgba(255,255,255,0.02)' }}>
+              {['NOG / Fecha','Descripción','Modalidad','Monto','Riesgo',''].map((h,i) => (
+                <span key={i} style={{ fontSize:10, color:'#737373', fontFamily:'Space Mono', letterSpacing:'0.06em', textTransform:'uppercase' }}>{h}</span>
+              ))}
+            </div>
+
+            {loading
+              ? Array.from({length:8}).map((_,i) => (
+                  <div key={i} style={{ padding:'14px 16px', borderBottom:'1px solid rgba(255,255,255,0.04)', display:'flex', gap:16 }}>
+                    <Skeleton w={120} h={12} /><Skeleton h={12} /><Skeleton w={80} h={12} />
+                  </div>
+                ))
+              : contratos.map((c, i) => (
+                <div key={c.nog} className="row-hover"
+                  onClick={() => setSelected(selected === c.nog ? null : c.nog)}
+                  style={{ display:'grid', gridTemplateColumns:'180px 1fr 140px 100px 80px 40px', alignItems:'center', padding:'14px 16px', borderBottom: i < contratos.length-1 ? '1px solid rgba(255,255,255,0.04)' : 'none', cursor:'pointer', background: selected===c.nog ? 'rgba(255,255,255,0.03)' : 'transparent', transition:'background 0.15s' }}>
+                  <div>
+                    <div style={{ fontSize:11, fontFamily:'Space Mono', color:'#737373' }}>{c.nog}</div>
+                    <div style={{ fontSize:11, color:'#525252', marginTop:2 }}>{c.fecha}</div>
+                  </div>
+                  <div style={{ paddingRight:16 }}>
+                    <div style={{ fontSize:13, color:'#f5f5f5', lineHeight:1.3 }}>{c.descripcion}</div>
+                    <div style={{ fontSize:11, color:'#737373', marginTop:3 }}>{c.contratista}</div>
+                    {c.flags.length > 0 && (
+                      <div style={{ display:'flex', flexWrap:'wrap', gap:4, marginTop:6 }}>
+                        {c.flags.slice(0,2).map((f,fi) => (
+                          <span key={fi} style={{ fontSize:10, padding:'1px 6px', borderRadius:3, background:'rgba(245,158,11,0.08)', border:'1px solid rgba(245,158,11,0.15)', color:'#d97706', fontFamily:'Space Mono' }}>{f}</span>
+                        ))}
+                        {c.flags.length > 2 && <span style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono' }}>+{c.flags.length-2}</span>}
+                      </div>
+                    )}
+                  </div>
+                  <div><ModalidadPill modalidad={c.modalidad} /></div>
+                  <div style={{ fontSize:13, fontFamily:'Space Mono', color:'#f5f5f5' }}>{fmt(c.monto)}</div>
+                  <div>
+                    <span style={{ fontSize:13, fontFamily:'Space Mono', fontWeight:700, color:riskColor(c.riesgo) }}>{c.riesgo}</span>
+                    <RiskBar value={c.riesgo} />
+                  </div>
+                  <div style={{ color:'#525252' }}><Icon.ChevRight /></div>
+                </div>
+              ))
+            }
+          </div>
+
+          {/* Pagination */}
+          {!loading && total > 15 && (
+            <div style={{ display:'flex', gap:8, marginTop:12, justifyContent:'center' }}>
+              {[...Array(Math.ceil(total/15))].slice(0,8).map((_,i) => (
+                <button key={i} onClick={() => setPage(i+1)}
+                  style={{ width:28, height:28, borderRadius:4, border:'1px solid rgba(255,255,255,0.08)', background: page===i+1 ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.02)', color: page===i+1 ? '#f59e0b' : '#737373', fontSize:12, fontFamily:'Space Mono', cursor:'pointer' }}>
+                  {i+1}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Detail panel */}
+          {selected && detail && (
+            <div style={{ marginTop:16, border:'1px solid rgba(245,158,11,0.2)', borderRadius:8, background:'rgba(245,158,11,0.03)', padding:24 }}>
+              <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:20 }}>
+                <div>
+                  <div style={{ fontSize:11, fontFamily:'Space Mono', color:'#d97706', marginBottom:6 }}>{detail.nog}</div>
+                  <h3 style={{ fontSize:16, fontWeight:600, color:'#f5f5f5', lineHeight:1.3, marginBottom:4 }}>{detail.descripcion}</h3>
+                  <div style={{ fontSize:13, color:'#737373' }}>{detail.ministerio} — {detail.departamento}</div>
+                </div>
+                <RiskPill value={detail.riesgo} />
+              </div>
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:16, marginBottom:20 }}>
+                {[{l:'Contratista',v:detail.contratista},{l:'Monto',v:fmtFull(detail.monto)},{l:'Modalidad',v:detail.modalidad},{l:'Fecha',v:detail.fecha}].map((item,i) => (
+                  <div key={i}>
+                    <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>{item.l}</div>
+                    <div style={{ fontSize:13, color:'#f5f5f5', fontWeight:500 }}>{item.v}</div>
+                  </div>
+                ))}
+              </div>
+              {detail.flags?.length > 0 && (
+                <div>
+                  <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:10 }}>Alertas detectadas</div>
+                  {detail.flags.map((f,i) => (
+                    <div key={i} style={{ display:'flex', alignItems:'flex-start', gap:10, marginBottom:8 }}>
+                      <span style={{ color:'#f59e0b', flexShrink:0, marginTop:1 }}><Icon.Alert /></span>
+                      <span style={{ fontSize:13, color:'#d4d4d4' }}>{f}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {detail.otros_contratos?.length > 0 && (
+                <div style={{ marginTop:16, paddingTop:16, borderTop:'1px solid rgba(255,255,255,0.06)' }}>
+                  <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:10 }}>
+                    Otros contratos del mismo contratista ({detail.otros_contratos.length})
+                  </div>
+                  {detail.otros_contratos.slice(0,3).map((c,i) => (
+                    <div key={i} style={{ display:'flex', justifyContent:'space-between', padding:'6px 0', borderBottom:'1px solid rgba(255,255,255,0.04)' }}>
+                      <span style={{ fontSize:11, fontFamily:'Space Mono', color:'#737373' }}>{c.nog}</span>
+                      <span style={{ fontSize:11, fontFamily:'Space Mono', color:riskColor(c.riesgo) }}>{fmt(c.monto)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {(() => {
+                const nog = detail.nog || '';
+                const isNumericNog = /^\d{7,12}$/.test(nog);
+                const srcUrl = detail.url_fuente
+                  || (isNumericNog ? `https://guatecompras.gt/concursos/detalleLlNegocio.aspx?nog=${nog}` : null);
+                const searchUrl = `https://guatecompras.gt/concursos/consultaConAvanz.aspx`;
+                return (
+                  <div style={{ marginTop:16, paddingTop:16, borderTop:'1px solid rgba(255,255,255,0.06)', display:'flex', gap:8, flexWrap:'wrap' }}>
+                    {srcUrl
+                      ? <a href={srcUrl} target="_blank" rel="noopener"
+                          style={{ fontSize:12, color:'#737373', fontFamily:'Space Mono', display:'inline-flex', alignItems:'center', gap:6, padding:'6px 12px', border:'1px solid rgba(255,255,255,0.08)', borderRadius:5, textDecoration:'none' }}>
+                          <Icon.ExtLink /> Ver en Guatecompras
+                        </a>
+                      : <a href={searchUrl} target="_blank" rel="noopener"
+                          style={{ fontSize:12, color:'#737373', fontFamily:'Space Mono', display:'inline-flex', alignItems:'center', gap:6, padding:'6px 12px', border:'1px solid rgba(255,255,255,0.08)', borderRadius:5, textDecoration:'none' }}>
+                          <Icon.ExtLink /> Buscar en Guatecompras
+                        </a>
+                    }
+                    <a href={`https://guatecompras.gt/concursos/consultaConAvanz.aspx`} target="_blank" rel="noopener"
+                      style={{ fontSize:12, color:'#525252', fontFamily:'Space Mono', display:'inline-flex', alignItems:'center', gap:6, padding:'6px 12px', border:'1px solid rgba(255,255,255,0.05)', borderRadius:5, textDecoration:'none' }}>
+                      <Icon.ExtLink /> Portal Oficial
+                    </a>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* ─── TAB: CONTRATISTAS ────────────────────────────────────────────────── */
+    function TabContratistas() {
+      const [selected, setSelected] = useState(null);
+      const { data, loading } = useAPI('/api/contratistas?sort=riesgo&limit=20', []);
+      const contratistas = data?.data || [];
+
+      const { data: detail } = useAPI(selected ? `/api/contratistas/${selected}` : null, [selected]);
+
+      return (
+        <div>
+          {loading
+            ? <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))', gap:16 }}>
+                {Array.from({length:6}).map((_,i) => <div key={i} className="skeleton" style={{ height:200, borderRadius:8 }} />)}
+              </div>
+            : (
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))', gap:16, marginBottom:24 }}>
+              {contratistas.map((e, i) => (
+                <div key={e.nit} onClick={() => setSelected(selected===e.nit ? null : e.nit)}
+                  style={{ border:`1px solid ${selected===e.nit ? 'rgba(245,158,11,0.3)' : 'rgba(255,255,255,0.06)'}`, borderRadius:8, padding:20, cursor:'pointer', background:selected===e.nit ? 'rgba(245,158,11,0.03)' : 'rgba(255,255,255,0.01)', transition:'all 0.15s' }}>
+                  <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:16 }}>
+                    <div style={{ flex:1, paddingRight:12 }}>
+                      <div style={{ fontSize:13, fontWeight:600, color:'#f5f5f5', lineHeight:1.3, marginBottom:4 }}>{e.nombre}</div>
+                      <div style={{ fontSize:11, fontFamily:'Space Mono', color:'#525252' }}>NIT {e.nit}</div>
+                    </div>
+                    <RiskPill value={e.riesgo} />
+                  </div>
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12, marginBottom:14 }}>
+                    {[{l:'Contratos',v:e.total_contratos},{l:'Directas',v:e.contratos_directos,color:e.contratos_directos>5?'#ef4444':'#f5f5f5'},{l:'Total',v:fmt(e.monto_total)}].map((s,si) => (
+                      <div key={si}>
+                        <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', marginBottom:4 }}>{s.l}</div>
+                        <div style={{ fontSize:16, fontWeight:700, fontFamily:'Space Mono', color:s.color||'#f5f5f5' }}>{s.v}</div>
+                      </div>
+                    ))}
+                  </div>
+                  {e.total_contratos > 0 && (
+                    <div style={{ marginBottom:12 }}>
+                      <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
+                        <span style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono' }}>DIRECTAS vs LICITACIÓN</span>
+                        <span style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono' }}>{e.contratos_directos}/{e.total_contratos}</span>
+                      </div>
+                      <div style={{ height:4, background:'rgba(255,255,255,0.06)', borderRadius:2, overflow:'hidden' }}>
+                        <div className="bar-animate" style={{ height:'100%', width:`${(e.contratos_directos/e.total_contratos)*100}%`, background: e.contratos_directos/e.total_contratos > 0.7 ? '#ef4444' : '#f59e0b', borderRadius:2 }} />
+                      </div>
+                    </div>
+                  )}
+                  {e.alertas?.length > 0 && (
+                    <div style={{ display:'flex', alignItems:'flex-start', gap:8 }}>
+                      <span style={{ color:'#f59e0b', flexShrink:0, marginTop:1 }}><Icon.Alert /></span>
+                      <span style={{ fontSize:11, color:'#a3a3a3', lineHeight:1.4 }}>{e.alertas[0]}</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {selected && detail && (
+            <div style={{ border:'1px solid rgba(245,158,11,0.2)', borderRadius:8, background:'rgba(245,158,11,0.03)', padding:24 }}>
+              <h3 style={{ fontSize:15, fontWeight:600, color:'#f5f5f5', marginBottom:16 }}>Red empresarial — {detail.nombre}</h3>
+              {detail.nits_relacionados?.length > 0
+                ? detail.nits_relacionados.map((nit, ri) => (
+                  <div key={ri} style={{ display:'flex', alignItems:'center', gap:12, marginBottom:8 }}>
+                    <div style={{ width:6, height:6, borderRadius:'50%', background:'#f59e0b', flexShrink:0 }} />
+                    <span style={{ fontSize:13, color:'#d4d4d4', fontFamily:'Space Mono' }}>{nit}</span>
+                    <div style={{ flex:1, height:1, background:'rgba(245,158,11,0.15)' }} />
+                    <span style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono' }}>SOCIOS COMUNES</span>
+                  </div>
+                ))
+                : <p style={{ fontSize:13, color:'#737373' }}>Sin empresas relacionadas registradas.</p>
+              }
+              {detail.contratos?.length > 0 && (
+                <div style={{ marginTop:16, paddingTop:16, borderTop:'1px solid rgba(255,255,255,0.06)' }}>
+                  <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', marginBottom:10 }}>Contratos adjudicados ({detail.contratos.length})</div>
+                  {detail.contratos.slice(0,5).map((c,ci) => (
+                    <div key={ci} style={{ display:'flex', justifyContent:'space-between', padding:'6px 0', borderBottom:'1px solid rgba(255,255,255,0.04)', fontSize:12 }}>
+                      <span style={{ fontFamily:'Space Mono', color:'#737373' }}>{c.nog}</span>
+                      <span style={{ color:'#a3a3a3' }}>{c.ministerio.slice(0,30)}</span>
+                      <span style={{ fontFamily:'Space Mono', color:riskColor(c.riesgo) }}>{fmt(c.monto)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* ─── TAB: ALERTAS ─────────────────────────────────────────────────────── */
+    function TabAlertas() {
+      const { data, loading } = useAPI('/api/alertas?limit=50', []);
+      const alertas = data?.data || [];
+
+      if (loading) return (
+        <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+          {Array.from({length:4}).map((_,i) => <div key={i} className="skeleton" style={{ height:100, borderRadius:8 }} />)}
+        </div>
+      );
+
+      return (
+        <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+          {alertas.map((a, i) => {
+            const sc = severityColor(a.severidad);
+            return (
+              <div key={a.id || i} style={{ border:`1px solid ${sc}33`, borderRadius:8, background:`${sc}08`, padding:20 }}>
+                <div style={{ display:'flex', alignItems:'flex-start', gap:16 }}>
+                  <div style={{ width:36, height:36, borderRadius:6, flexShrink:0, background:`${sc}18`, display:'flex', alignItems:'center', justifyContent:'center', color:sc }}>
+                    <Icon.Alert />
+                  </div>
+                  <div style={{ flex:1 }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:8, flexWrap:'wrap' }}>
+                      <span className="pill" style={{ color:sc, background:`${sc}12`, borderColor:`${sc}33` }}>{a.tipo}</span>
+                      <span style={{ fontSize:11, color:'#525252', fontFamily:'Space Mono' }}>{a.ministerio}</span>
+                      <span style={{ fontSize:11, color:'#525252', fontFamily:'Space Mono' }}>{a.fecha_detectada?.slice(0,10)}</span>
+                    </div>
+                    <p style={{ fontSize:14, color:'#d4d4d4', lineHeight:1.6, marginBottom:12 }}>{a.descripcion}</p>
+                    <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+                      {a.nogs?.map((nog,ni) => (
+                        <span key={ni} style={{ fontSize:10, padding:'2px 8px', borderRadius:4, background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', color:'#737373', fontFamily:'Space Mono' }}>{nog}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ flexShrink:0, fontSize:11, fontFamily:'Space Mono', fontWeight:700, color:sc }}>
+                    {severityLabel(a.severidad)}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {alertas.length === 0 && (
+            <div style={{ textAlign:'center', padding:64, color:'#525252', fontFamily:'Space Mono', fontSize:13 }}>
+              Sin alertas activas
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* ─── TAB: MINISTERIOS ─────────────────────────────────────────────────── */
+    function TabMinisterios() {
+      const { data, loading } = useAPI('/api/ministerios', []);
+      const ministerios = data?.data || [];
+      const maxPres = ministerios.length ? Math.max(...ministerios.map(m => m.presupuesto)) : 1;
+
+      const totalPres = ministerios.reduce((s, m) => s + (m.presupuesto||0), 0);
+      const totalEjec = ministerios.reduce((s, m) => s + (m.ejecutado||0), 0);
+      const pctGlobal = totalPres > 0 ? (totalEjec / totalPres * 100) : 0;
+      const montoRiesgo = ministerios.reduce((s, m) => s + (m.riesgo > 55 ? m.ejecutado : 0), 0);
+
+      if (loading) return (
+        <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16, marginBottom:24 }}>
+            {Array.from({length:3}).map((_,i) => <div key={i} className="skeleton" style={{ height:100, borderRadius:8 }} />)}
+          </div>
+          {Array.from({length:6}).map((_,i) => <div key={i} className="skeleton" style={{ height:56, borderRadius:6 }} />)}
+        </div>
+      );
+
+      return (
+        <div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:12, marginBottom:32 }}>
+            <div style={{ border:'1px solid rgba(255,255,255,0.06)', borderRadius:8, padding:20 }}>
+              <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', marginBottom:12 }}>Presupuesto total</div>
+              <div style={{ fontSize:28, fontWeight:700, fontFamily:'Space Mono', color:'#f5f5f5', letterSpacing:'-0.02em' }}>{fmt(totalPres)}</div>
+            </div>
+            <div style={{ border:'1px solid rgba(16,185,129,0.2)', borderRadius:8, padding:20, background:'rgba(16,185,129,0.03)' }}>
+              <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', marginBottom:12 }}>Ejecutado</div>
+              <div style={{ fontSize:28, fontWeight:700, fontFamily:'Space Mono', color:'#10b981', letterSpacing:'-0.02em' }}>{pctGlobal.toFixed(1)}%</div>
+              <div style={{ fontSize:12, color:'#737373', marginTop:4 }}>{fmt(totalEjec)} ejecutados</div>
+            </div>
+            <div style={{ border:'1px solid rgba(239,68,68,0.2)', borderRadius:8, padding:20, background:'rgba(239,68,68,0.03)' }}>
+              <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', marginBottom:12 }}>En zona de riesgo</div>
+              <div style={{ fontSize:28, fontWeight:700, fontFamily:'Space Mono', color:'#ef4444', letterSpacing:'-0.02em' }}>{fmt(montoRiesgo)}</div>
+              <div style={{ fontSize:12, color:'#737373', marginTop:4 }}>Entidades con riesgo &gt;55</div>
+            </div>
+          </div>
+
+          <div style={{ border:'1px solid rgba(255,255,255,0.06)', borderRadius:8, overflow:'hidden' }}>
+            <div style={{ padding:'12px 20px', borderBottom:'1px solid rgba(255,255,255,0.06)', background:'rgba(255,255,255,0.02)' }}>
+              <span style={{ fontSize:10, color:'#737373', fontFamily:'Space Mono', textTransform:'uppercase', letterSpacing:'0.06em' }}>Ejecución presupuestaria por entidad — 2024</span>
+            </div>
+            {ministerios.map((m, i) => {
+              const pct = m.presupuesto > 0 ? (m.ejecutado / m.presupuesto * 100) : 0;
+              const color = m.riesgo >= 75 ? '#ef4444' : m.riesgo >= 55 ? '#f59e0b' : '#10b981';
+              return (
+                <div key={m.id} style={{ padding:'16px 20px', borderBottom: i < ministerios.length-1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
+                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:12, flex:1 }}>
+                      <div style={{ width:6, height:6, borderRadius:'50%', flexShrink:0, background:color }} />
+                      <span style={{ fontSize:13, color:'#f5f5f5' }}>{m.nombre}</span>
+                    </div>
+                    <div style={{ display:'flex', alignItems:'center', gap:16, flexShrink:0 }}>
+                      <span style={{ fontSize:12, fontFamily:'Space Mono', color:'#737373' }}>{fmt(m.ejecutado)} / {fmt(m.presupuesto)}</span>
+                      <span style={{ fontSize:12, fontFamily:'Space Mono', color: pct > 98 ? '#ef4444' : '#10b981' }}>{pct.toFixed(1)}%</span>
+                      <span className="pill" style={{ ...riskBgStyle(m.riesgo), minWidth:50, justifyContent:'center' }}>{m.riesgo}</span>
+                    </div>
+                  </div>
+                  <div style={{ height:4, background:'rgba(255,255,255,0.04)', borderRadius:2, overflow:'hidden', maxWidth: `${(m.presupuesto/maxPres)*100}%` }}>
+                    <div className="bar-animate" style={{ height:'100%', width:`${pct}%`, background:color, borderRadius:2 }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    /* ─── TAB: RED ─────────────────────────────────────────────────────────── */
+    function NetworkNode({ x, y, label, size, color, onClick, selected }) {
+      const [hov, setHov] = useState(false);
+      return (
+        <g transform={`translate(${x},${y})`} onClick={onClick} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)} style={{ cursor:'pointer' }}>
+          <circle r={size} fill={color} fillOpacity={selected?.4:hov?.25:.12} stroke={color} strokeWidth={selected?2:1.5} strokeOpacity={selected?1:hov?.8:.5} />
+          <circle r={size*.35} fill={color} fillOpacity={.8} />
+          {(hov||selected) && (
+            <>
+              <rect x={-label.length*3.2} y={size+5} width={label.length*6.4} height={15} rx={3} fill="#111" fillOpacity={.95} />
+              <text y={size+16} textAnchor="middle" fontSize="9" fill="#f5f5f5" fontFamily="Space Mono">{label}</text>
+            </>
+          )}
+        </g>
+      );
+    }
+
+    function layoutNodos(nodos) {
+      if (!nodos.length) return [];
+      const W=800, H=440, cx=W/2, cy=H/2;
+      const empresas    = nodos.filter(n => n.tipo === 'empresa');
+      const ministerios = nodos.filter(n => n.tipo === 'ministerio');
+      const result = [];
+
+      if (empresas.length > 0) {
+        result.push({ ...empresas[0], x:cx, y:cy, size:38 });
+        empresas.slice(1).forEach((n, i) => {
+          const angle = (2*Math.PI*i) / Math.max(empresas.length-1, 1);
+          result.push({ ...n, x: cx + Math.cos(angle)*175, y: cy + Math.sin(angle)*155, size: 22 });
+        });
+      }
+      ministerios.forEach((n, i) => {
+        const angle = (2*Math.PI*i) / Math.max(ministerios.length, 1) - Math.PI/6;
+        result.push({ ...n, x: cx + Math.cos(angle)*305, y: cy + Math.sin(angle)*195, size: 14 });
+      });
+      return result;
+    }
+
+    function TabRed() {
+      const [nitInput, setNitInput] = useState('');
+      const [nitActivo, setNitActivo] = useState(null);
+      const [sel, setSel] = useState(null);
+
+      const { data: listData } = useAPI('/api/contratistas?sort=riesgo&limit=30', []);
+      const { data: redData, loading } = useAPI(nitActivo ? `/api/red/${nitActivo}` : null, [nitActivo]);
+
+      const positioned = useMemo(() => layoutNodos(redData?.nodos || []), [redData]);
+      const enlaces = redData?.enlaces || [];
+      const nm = useMemo(() => Object.fromEntries(positioned.map(n => [n.nit || n.id, n])), [positioned]);
+
+      const selNode = sel ? positioned.find(n => (n.nit || n.id) === sel) : null;
+      const connEdges = sel ? enlaces.filter(e => e.origen === sel || e.destino === sel) : [];
+      const connNodes = connEdges.map(e => nm[e.origen === sel ? e.destino : e.origen]).filter(Boolean);
+
+      const topEmpresas = listData?.data || [];
+
+      function activar(nit) { setNitActivo(nit); setNitInput(nit); setSel(null); }
+
+      return (
+        <div>
+          {/* Search bar */}
+          <form onSubmit={e => { e.preventDefault(); if (nitInput.trim()) activar(nitInput.trim()); }}
+            style={{ display:'flex', gap:8, marginBottom:12, flexWrap:'wrap' }}>
+            <div style={{ flex:1, minWidth:200, display:'flex', alignItems:'center', gap:8, border:'1px solid rgba(255,255,255,0.08)', borderRadius:6, padding:'8px 12px', background:'rgba(255,255,255,0.02)' }}>
+              <span style={{ color:'#737373', flexShrink:0 }}><Icon.Net /></span>
+              <input value={nitInput} onChange={e => setNitInput(e.target.value)}
+                placeholder="Ingresar NIT de empresa..."
+                style={{ background:'transparent', border:'none', outline:'none', color:'#f5f5f5', fontSize:13, width:'100%', fontFamily:'Space Grotesk' }}
+              />
+            </div>
+            <button type="submit" style={{ padding:'8px 16px', borderRadius:6, background:'rgba(245,158,11,0.12)', border:'1px solid rgba(245,158,11,0.25)', color:'#f59e0b', fontSize:12, fontFamily:'Space Mono', cursor:'pointer' }}>
+              Ver red
+            </button>
+          </form>
+
+          {/* Quick-pick top empresas */}
+          <div style={{ display:'flex', gap:6, flexWrap:'wrap', marginBottom:16 }}>
+            {topEmpresas.slice(0, 6).map(e => (
+              <button key={e.nit} onClick={() => activar(e.nit)}
+                style={{ padding:'4px 10px', borderRadius:4, border:`1px solid ${nitActivo===e.nit?'rgba(245,158,11,0.4)':'rgba(255,255,255,0.07)'}`, background: nitActivo===e.nit?'rgba(245,158,11,0.1)':'rgba(255,255,255,0.01)', color: nitActivo===e.nit?'#f59e0b':'#525252', fontSize:10, fontFamily:'Space Mono', cursor:'pointer', transition:'all 0.15s' }}>
+                {e.nombre.slice(0, 22)}{e.nombre.length>22?'…':''}
+              </button>
+            ))}
+          </div>
+
+          {/* Legend */}
+          <div style={{ display:'flex', gap:20, flexWrap:'wrap', alignItems:'center', marginBottom:12 }}>
+            <div style={{ fontSize:12, color:'#737373' }}>
+              {nitActivo ? 'Haz clic en un nodo para ver detalles' : 'Selecciona una empresa para visualizar su red'}
+            </div>
+            <div style={{ display:'flex', gap:16 }}>
+              {[{c:'#ef4444',l:'Crítico'},{c:'#f59e0b',l:'Alto'},{c:'#eab308',l:'Medio'},{c:'#3b82f6',l:'Ministerio'}].map((l,i) => (
+                <div key={i} style={{ display:'flex', alignItems:'center', gap:6 }}>
+                  <div style={{ width:8, height:8, borderRadius:'50%', background:l.c }} />
+                  <span style={{ fontSize:11, color:'#737373', fontFamily:'Space Mono' }}>{l.l}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Graph */}
+          <div style={{ border:'1px solid rgba(255,255,255,0.06)', borderRadius:8, overflow:'hidden', background:'rgba(255,255,255,0.01)', position:'relative' }}>
+            {loading && (
+              <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(9,9,11,0.75)', zIndex:10 }}>
+                <span style={{ fontSize:12, color:'#737373', fontFamily:'Space Mono' }}>Cargando red...</span>
+              </div>
+            )}
+            <svg viewBox="0 0 800 440" width="100%" style={{ display:'block', minHeight:300 }}>
+              <defs><pattern id="grid2" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="1"/></pattern></defs>
+              <rect width="800" height="440" fill="url(#grid2)" />
+              {!nitActivo && !loading && (
+                <text x="400" y="225" textAnchor="middle" fill="#404040" fontSize="13" fontFamily="Space Mono">
+                  Ingresa un NIT o selecciona una empresa arriba
+                </text>
+              )}
+              {enlaces.map((e, i) => {
+                const f = nm[e.origen]; const t = nm[e.destino];
+                if (!f || !t) return null;
+                const hi = sel===e.origen || sel===e.destino;
+                const isMin = t?.tipo === 'ministerio' || f?.tipo === 'ministerio';
+                return <line key={i} x1={f.x} y1={f.y} x2={t.x} y2={t.y}
+                  stroke={hi?'#f59e0b':'rgba(255,255,255,0.08)'} strokeWidth={hi?1.5:1} strokeDasharray={isMin?'4,4':'none'} />;
+              })}
+              {positioned.map(n => {
+                const id = n.nit || n.id;
+                const color = n.tipo === 'ministerio' ? '#3b82f6' : riskColor(n.riesgo || 0);
+                return <NetworkNode key={id} x={n.x} y={n.y} label={(n.nombre||'').slice(0,20)} size={n.size||20}
+                  color={color} selected={sel===id} onClick={() => setSel(sel===id?null:id)} />;
+              })}
+            </svg>
+          </div>
+
+          {/* Node detail */}
+          {selNode && (
+            <div style={{ marginTop:16, border:'1px solid rgba(245,158,11,0.2)', borderRadius:8, padding:16, background:'rgba(245,158,11,0.02)' }}>
+              <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:10 }}>
+                <div style={{ width:10, height:10, borderRadius:'50%', background: selNode.tipo==='ministerio'?'#3b82f6':riskColor(selNode.riesgo||0) }} />
+                <span style={{ fontSize:14, fontWeight:600, color:'#f5f5f5' }}>{selNode.nombre}</span>
+                {selNode.riesgo > 0 && <RiskPill value={selNode.riesgo} />}
+                {selNode.nit && <span style={{ fontSize:11, fontFamily:'Space Mono', color:'#525252' }}>NIT {selNode.nit}</span>}
+              </div>
+              {selNode.monto_total > 0 && (
+                <div style={{ fontSize:12, color:'#737373', marginBottom:8 }}>
+                  Monto total: <span style={{ color:'#f5f5f5', fontFamily:'Space Mono' }}>{fmtFull(selNode.monto_total)}</span>
+                </div>
+              )}
+              <div style={{ fontSize:12, color:'#737373', marginBottom:8 }}>
+                Conexiones: {connNodes.length} entidad{connNodes.length!==1?'es':''}
+              </div>
+              <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+                {connNodes.map((cn, ci) => (
+                  <button key={ci} onClick={() => cn.nit && activar(cn.nit)}
+                    style={{ fontSize:11, padding:'3px 10px', borderRadius:4, fontFamily:'Space Mono', background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', color:'#a3a3a3', cursor:cn.nit?'pointer':'default' }}>
+                    {cn.nombre}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* ─── HEADER ───────────────────────────────────────────────────────────── */
+    function Header({ stats, apiOk, onScrape, scraping }) {
+      return (
+        <header style={{ borderBottom:'1px solid rgba(255,255,255,0.06)', padding:'0 24px', position:'sticky', top:0, zIndex:100, background:'rgba(9,9,11,0.92)', backdropFilter:'blur(12px)' }}>
+          <div style={{ maxWidth:1400, margin:'0 auto', height:56, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+            <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                <div style={{ width:28, height:28, borderRadius:6, background:'rgba(245,158,11,0.15)', border:'1px solid rgba(245,158,11,0.3)', display:'flex', alignItems:'center', justifyContent:'center', color:'#f59e0b' }}>
+                  <Icon.Shield />
+                </div>
+                <span style={{ fontSize:15, fontWeight:700, color:'#f5f5f5', letterSpacing:'-0.01em' }}>GuateTransparente</span>
+              </div>
+              <div style={{ height:16, width:1, background:'rgba(255,255,255,0.1)' }} />
+              <span style={{ fontSize:11, color:'#525252', fontFamily:'Space Mono' }}>SICOIN · GUATECOMPRAS · SAT</span>
+            </div>
+            <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                <div className="live-dot" style={{ width:6, height:6, borderRadius:'50%', background: apiOk ? '#10b981' : '#ef4444' }} />
+                <span style={{ fontSize:11, color:'#525252', fontFamily:'Space Mono' }}>
+                  {apiOk ? 'API conectada' : 'API offline'}
+                </span>
+              </div>
+              {stats && (
+                <span style={{ fontSize:11, color:'#525252', fontFamily:'Space Mono' }}>
+                  {stats.alertas_activas} alertas activas
+                </span>
+              )}
+              <button
+                onClick={onScrape}
+                disabled={scraping}
+                style={{ display:'flex', alignItems:'center', gap:6, fontSize:11, color: scraping ? '#525252' : '#737373', fontFamily:'Space Mono', padding:'5px 10px', border:'1px solid rgba(255,255,255,0.08)', borderRadius:5, background:'transparent', cursor: scraping ? 'default' : 'pointer' }}>
+                <Icon.Refresh />
+                {scraping ? 'Scrapeando...' : 'Iniciar scrape'}
+              </button>
+            </div>
+          </div>
+        </header>
+      );
+    }
+
+    /* ─── APP ──────────────────────────────────────────────────────────────── */
+    const TABS = [
+      {id:'contratos',    label:'Contratos',       icon:Icon.File,  badgeKey:'critContratos'},
+      {id:'contratistas', label:'Contratistas',    icon:Icon.Build },
+      {id:'alertas',      label:'Alertas',         icon:Icon.Alert, badgeKey:'alertas_criticas'},
+      {id:'ministerios',  label:'Ministerios',     icon:Icon.Trend },
+      {id:'red',          label:'Red Empresarial', icon:Icon.Net   },
+    ];
+
+    function App() {
+      const [tab, setTab]       = useState('contratos');
+      const [apiOk, setApiOk]   = useState(false);
+      const [scraping, setScraping] = useState(false);
+
+      const { data: stats, loading: statsLoading } = useAPI('/api/stats', []);
+
+      // Verificar conexión API
+      useEffect(() => {
+        apiFetch('/api/health').then(() => setApiOk(true)).catch(() => setApiOk(false));
+        const t = setInterval(() => {
+          apiFetch('/api/health').then(() => setApiOk(true)).catch(() => setApiOk(false));
+        }, 30_000);
+        return () => clearInterval(t);
+      }, []);
+
+      function handleScrape() {
+        if (scraping) return;
+        setScraping(true);
+        fetch(API_BASE + '/api/scrape', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ maxPaginas:10 }) })
+          .then(() => setTimeout(() => setScraping(false), 60_000))
+          .catch(() => setScraping(false));
+      }
+
+      return (
+        <div style={{ minHeight:'100dvh', background:'#09090b' }}>
+          <Header stats={stats} apiOk={apiOk} onScrape={handleScrape} scraping={scraping} />
+
+          <main style={{ maxWidth:1400, margin:'0 auto', padding:'32px 24px' }}>
+
+            {/* Hero */}
+            <div style={{ marginBottom:32 }}>
+              <div style={{ marginBottom:8 }}>
+                <span style={{ fontSize:11, fontFamily:'Space Mono', color:'#525252', letterSpacing:'0.08em' }}>
+                  MINISTERIO DE FINANZAS PÚBLICAS — DATOS ABIERTOS — 2024
+                </span>
+              </div>
+              <h1 style={{ fontSize:'clamp(1.5rem,4vw,2.25rem)', fontWeight:700, color:'#f5f5f5', letterSpacing:'-0.02em', lineHeight:1.1, marginBottom:4 }}>
+                Rastreador de Gasto Público
+              </h1>
+              <p style={{ fontSize:14, color:'#737373', maxWidth:'60ch' }}>
+                Scraping automatizado de SICOIN y Guatecompras. Cruza contratos, detecta anomalías y expone redes de corrupción.
+              </p>
+            </div>
+
+            {/* Stats */}
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))', gap:12, marginBottom:32 }}>
+              <StatCard label="Contratos rastreados" value={stats?.total_contratos?.toLocaleString('es-GT')||'—'} sub="Año fiscal 2024" icon={<Icon.File />} loading={statsLoading} />
+              <StatCard label="Gasto total" value={fmt(stats?.monto_total)} sub={stats ? fmtFull(stats.monto_total) : '—'} icon={<Icon.Trend />} loading={statsLoading} />
+              <StatCard label="Contratos de riesgo" value={stats?.contratos_riesgo_alto?.toLocaleString()||'—'} sub={stats ? `${fmt(stats.monto_riesgo)} en exposición` : '—'} accent="#ef4444" icon={<Icon.Alert />} loading={statsLoading} />
+              <StatCard label="Alertas activas" value={stats?.alertas_activas?.toString()||'—'} sub={`${stats?.alertas_criticas||0} críticas`} accent="#f59e0b" icon={<Icon.Alert />} loading={statsLoading} />
+              <StatCard label="Ahorro potencial" value={fmt(stats?.ahorro_potencial)} sub="Si se eliminan irregularidades" accent="#10b981" icon={<Icon.Shield />} loading={statsLoading} />
+            </div>
+
+            {/* Tabs */}
+            <div style={{ display:'flex', gap:0, marginBottom:24, borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
+              {TABS.map(t => {
+                const isActive = tab === t.id;
+                const IcComp = t.icon;
+                const badge = t.badgeKey === 'alertas_criticas' ? stats?.alertas_criticas : null;
+                return (
+                  <button key={t.id} onClick={() => setTab(t.id)}
+                    className={isActive ? 'tab-active' : 'tab-inactive'}
+                    style={{ display:'flex', alignItems:'center', gap:7, padding:'10px 18px', fontSize:13, fontWeight:500, background:'transparent', cursor:'pointer', fontFamily:'Space Grotesk', transition:'color 0.15s' }}>
+                    <IcComp />
+                    {t.label}
+                    {badge > 0 && (
+                      <span style={{ background:'#ef4444', color:'#fff', borderRadius:3, fontSize:10, padding:'1px 5px', fontFamily:'Space Mono' }}>{badge}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Content */}
+            {tab === 'contratos'    && <TabContratos />}
+            {tab === 'contratistas' && <TabContratistas />}
+            {tab === 'alertas'      && <TabAlertas />}
+            {tab === 'ministerios'  && <TabMinisterios />}
+            {tab === 'red'          && <TabRed />}
+
+          </main>
+
+          <footer style={{ borderTop:'1px solid rgba(255,255,255,0.06)', padding:24, marginTop:64 }}>
+            <div style={{ maxWidth:1400, margin:'0 auto', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
+              <div style={{ fontSize:11, fontFamily:'Space Mono', color:'#525252' }}>
+                Fuentes: minfin.gob.gt · guatecompras.gt · sat.gob.gt · Actualización cada 6h
+              </div>
+              <div style={{ fontSize:11, fontFamily:'Space Mono', color:'#525252' }}>
+                GuateTransparente — Datos abiertos para ciudadanos
+              </div>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
