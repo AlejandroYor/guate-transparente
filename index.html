@@ -3,900 +3,1142 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GuateTransparente — Rastreador de Gasto Público</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Space Grotesk"', 'sans-serif'],
-            mono: ['"Space Mono"', 'monospace'],
-          },
-        }
-      }
-    };
-  </script>
-
-  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+  <title>Antojos — Comida guatemalteca hecha en casa</title>
+  <meta name="description" content="Tostadas, arroz en leche y más — hechos en casa, bajo pedido. Entrega en la colonia, viernes.">
 
   <style>
+    /* =========================================================
+       ANTOJOS — Brand fonts
+    ========================================================= */
+    @font-face {
+      font-family: 'Roboto';
+      src: url('fonts/Roboto-VariableFont_wdth_wght.ttf') format('truetype-variations');
+      font-weight: 100 900;
+      font-stretch: 75% 125%;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Roboto';
+      src: url('fonts/Roboto-Italic-VariableFont_wdth_wght.ttf') format('truetype-variations');
+      font-weight: 100 900;
+      font-stretch: 75% 125%;
+      font-style: italic;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Fraunces';
+      src: url('fonts/Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf') format('truetype-variations');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Fraunces';
+      src: url('fonts/Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf') format('truetype-variations');
+      font-weight: 100 900;
+      font-style: italic;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Caveat';
+      src: url('fonts/Caveat-VariableFont_wght.ttf') format('truetype-variations');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    /* =========================================================
+       TOKENS
+    ========================================================= */
+    :root {
+      --masa:             #F4D9A4;
+      --masa-soft:        #FCEACB;
+      --masa-deep:        #D9A964;
+      --salsa:            #C8341B;
+      --salsa-deep:       #8E1F0F;
+      --salsa-soft:       #E86A4F;
+      --aguacate:         #6B8E23;
+      --aguacate-deep:    #3F5A14;
+      --aguacate-soft:    #A6C36B;
+      --frijol:           #2A1A12;
+      --frijol-soft:      #4A3225;
+      --textil-magenta:   #B8255F;
+      --textil-mostaza:   #E8A93C;
+      --textil-turquesa:  #2A8C8A;
+      --textil-violeta:   #6B3FA0;
+      --kraft:            #E8D9B9;
+      --kraft-deep:       #C9B58A;
+      --papel:            #FBF5E9;
+      --papel-deep:       #F2E6CC;
+      --tinta:            #1F140C;
+      --cal:              #FFFFFF;
+      --border:           #D9C7A3;
+      --font-display:     'Fraunces', 'Cooper Black', Georgia, serif;
+      --font-body:        'Roboto', system-ui, sans-serif;
+      --font-hand:        'Caveat', cursive;
+      --radius-sm:        6px;
+      --radius-md:        12px;
+      --radius-lg:        20px;
+      --radius-xl:        32px;
+      --radius-pill:      999px;
+      --shadow-sm:        0 2px 6px rgba(42,26,18,0.10);
+      --shadow-md:        0 6px 18px rgba(42,26,18,0.14);
+      --shadow-lg:        0 14px 40px rgba(42,26,18,0.18);
+      --shadow-stamp:     3px 3px 0 var(--frijol);
+      --ease-out:         cubic-bezier(0.2,0.8,0.2,1);
+      --ease-bounce:      cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    /* =========================================================
+       RESET & BASE
+    ========================================================= */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
-      background: #09090b;
-      color: #f5f5f5;
-      font-family: 'Space Grotesk', sans-serif;
+      background: var(--papel);
+      background-image:
+        radial-gradient(circle at 15% 25%, rgba(217,169,100,0.06) 0, transparent 40%),
+        radial-gradient(circle at 85% 75%, rgba(200,52,27,0.04) 0, transparent 40%);
+      color: var(--tinta);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.5;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
-    ::-webkit-scrollbar { width: 4px; }
-    ::-webkit-scrollbar-track { background: #111; }
-    ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+    img { display: block; max-width: 100%; }
+    button { cursor: pointer; border: none; font: inherit; }
+    ul, ol { list-style: none; }
+    a { color: inherit; }
 
-    .row-hover:hover { background: rgba(255,255,255,0.02); }
-
-    .tab-active   { color: #f5f5f5; border-bottom: 2px solid #f59e0b; }
-    .tab-inactive { color: #737373; border-bottom: 2px solid transparent; }
-    .tab-inactive:hover { color: #a3a3a3; }
-
-    .pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 2px 8px; border-radius: 4px; font-size: 11px;
-      font-family: 'Space Mono', monospace; font-weight: 700;
-      letter-spacing: 0.04em; border: 1px solid;
+    /* =========================================================
+       TYPOGRAPHY UTILITIES
+    ========================================================= */
+    .eyebrow {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--salsa);
     }
 
-    @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.3} }
-    .live-dot { animation: pulse-dot 2s ease-in-out infinite; }
+    /* =========================================================
+       PATTERNS
+    ========================================================= */
+    .divider-textil {
+      height: 10px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--salsa) 0 12px,
+        var(--textil-mostaza) 12px 20px,
+        var(--frijol) 20px 26px,
+        var(--textil-turquesa) 26px 36px,
+        var(--cal) 36px 42px,
+        var(--textil-magenta) 42px 52px,
+        var(--textil-violeta) 52px 60px
+      );
+      border-top: 2px solid var(--frijol);
+      border-bottom: 2px solid var(--frijol);
+    }
 
-    @keyframes bar-fill { from{transform:scaleX(0)} to{transform:scaleX(1)} }
-    .bar-animate { animation: bar-fill 1s cubic-bezier(0.16,1,0.3,1) forwards; transform-origin: left; }
+    /* =========================================================
+       BUTTONS
+    ========================================================= */
+    .btn-primary {
+      background: var(--salsa);
+      color: var(--cal);
+      border: 2px solid var(--frijol);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 24px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-stamp);
+      transition: transform 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+    .btn-primary:hover  { transform: translate(-1px,-2px); box-shadow: 5px 5px 0 var(--frijol); }
+    .btn-primary:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--frijol); }
 
-    @keyframes skeleton-pulse { 0%,100%{opacity:0.4} 50%{opacity:0.8} }
-    .skeleton { background: rgba(255,255,255,0.06); border-radius: 4px; animation: skeleton-pulse 1.5s ease-in-out infinite; }
+    .btn-secondary {
+      background: var(--cal);
+      color: var(--frijol);
+      border: 2px solid var(--frijol);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 24px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-stamp);
+      transition: transform 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+    .btn-secondary:hover { transform: translate(-1px,-2px); box-shadow: 5px 5px 0 var(--frijol); }
+
+    .btn-wa {
+      background: #25D366;
+      color: var(--cal);
+      border: 2px solid #128C4E;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 16px;
+      padding: 14px 28px;
+      border-radius: var(--radius-md);
+      box-shadow: 3px 3px 0 #128C4E;
+      transition: transform 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .btn-wa:hover  { transform: translate(-1px,-2px); box-shadow: 5px 5px 0 #128C4E; }
+    .btn-wa:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #128C4E; }
+
+    /* =========================================================
+       HEADER
+    ========================================================= */
+    .aj-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--papel);
+      border-bottom: 2px solid var(--frijol);
+    }
+    .aj-header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .aj-logo { height: 44px; width: auto; }
+
+    .aj-chip-viernes {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--masa);
+      border: 1.5px solid var(--frijol);
+      border-radius: var(--radius-pill);
+      padding: 6px 14px;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--frijol);
+      box-shadow: 2px 2px 0 var(--frijol);
+    }
+    .aj-chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--salsa);
+      flex-shrink: 0;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.8); }
+    }
+
+    /* =========================================================
+       HERO
+    ========================================================= */
+    .aj-hero {
+      min-height: 88vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: stretch;
+      overflow: hidden;
+    }
+    .aj-hero-text {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: clamp(40px,6vw,96px) clamp(24px,5vw,72px) clamp(40px,6vw,96px) clamp(24px,6vw,96px);
+    }
+    .aj-hero-eyebrow { margin-bottom: 16px; }
+    .aj-hero-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(60px, 8.5vw, 118px);
+      line-height: 0.93;
+      letter-spacing: -0.03em;
+      font-variation-settings: 'opsz' 144, 'SOFT' 100;
+      color: var(--frijol);
+      margin-bottom: 24px;
+    }
+    .aj-hero-title em {
+      color: var(--salsa);
+      font-style: italic;
+    }
+    .aj-hero-sub {
+      font-size: clamp(16px, 1.5vw, 19px);
+      color: #5C4632;
+      line-height: 1.6;
+      margin-bottom: 36px;
+      max-width: 400px;
+    }
+    .aj-hero-actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .aj-hero-note {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: #8A6F52;
+    }
+    .aj-hero-badge {
+      font-family: var(--font-hand);
+      font-size: 17px;
+      color: var(--frijol);
+      background: var(--textil-mostaza);
+      padding: 3px 14px;
+      border-radius: 4px;
+      border: 1.5px solid var(--frijol);
+      transform: rotate(-2deg);
+      display: inline-block;
+      box-shadow: 2px 2px 0 var(--frijol);
+    }
+
+    .aj-hero-image {
+      position: relative;
+      overflow: hidden;
+    }
+    .aj-hero-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+    .aj-hero-image::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to right, rgba(251,245,233,0.28) 0%, transparent 30%),
+        linear-gradient(to top, rgba(42,26,18,0.22) 0%, transparent 40%);
+    }
+    .aj-price-hero {
+      position: absolute;
+      bottom: 32px;
+      right: 24px;
+      z-index: 2;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-style: italic;
+      font-size: 54px;
+      color: var(--cal);
+      background: var(--salsa);
+      padding: 6px 24px;
+      border: 3px solid var(--frijol);
+      border-radius: 10px;
+      box-shadow: var(--shadow-stamp);
+      transform: rotate(-3deg);
+      line-height: 1;
+    }
+
+    /* =========================================================
+       SECTIONS
+    ========================================================= */
+    .aj-section {
+      padding: clamp(56px, 8vw, 104px) 24px;
+    }
+    .aj-section-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .aj-section-eyebrow { margin-bottom: 12px; }
+    .aj-section-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(32px, 4.5vw, 56px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--frijol);
+      margin-bottom: 12px;
+      font-variation-settings: 'opsz' 72, 'SOFT' 100;
+    }
+    .aj-section-kicker {
+      font-size: 18px;
+      color: #5C4632;
+      margin-bottom: 48px;
+      max-width: 520px;
+      line-height: 1.55;
+    }
+
+    /* =========================================================
+       MENU CARDS
+    ========================================================= */
+    .aj-menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 20px;
+    }
+
+    .aj-menu-card {
+      background: var(--cal);
+      border: 2px solid var(--frijol);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-stamp);
+      transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+      display: flex;
+      flex-direction: column;
+    }
+    .aj-menu-card:hover {
+      transform: translate(-2px,-3px);
+      box-shadow: 6px 6px 0 var(--frijol);
+    }
+
+    .aj-menu-thumb {
+      position: relative;
+      height: 220px;
+      background-size: cover;
+      background-position: center;
+      background-color: var(--masa);
+      border-bottom: 2px solid var(--frijol);
+    }
+
+    .aj-price-stamp {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-style: italic;
+      font-size: 30px;
+      color: var(--cal);
+      background: var(--salsa);
+      padding: 4px 16px;
+      border: 2px solid var(--frijol);
+      border-radius: 8px;
+      box-shadow: var(--shadow-stamp);
+      transform: rotate(-3deg);
+      line-height: 1.15;
+    }
+
+    .aj-menu-body {
+      padding: 18px 20px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .aj-menu-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .aj-tag {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--frijol);
+    }
+    .aj-tag-salsa    { background: var(--salsa); color: var(--cal); border-color: var(--salsa-deep); }
+    .aj-tag-aguacate { background: var(--aguacate); color: var(--cal); border-color: var(--aguacate-deep); }
+    .aj-tag-kraft    { background: var(--kraft); color: var(--frijol); }
+
+    .aj-menu-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 24px;
+      color: var(--frijol);
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+    .aj-menu-desc {
+      font-size: 14px;
+      color: #5C4632;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      flex: 1;
+    }
+    .aj-menu-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .aj-menu-unit {
+      font-size: 13px;
+      color: #8A6F52;
+    }
+    .aj-menu-count {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--aguacate);
+      background: rgba(107,142,35,0.1);
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--aguacate);
+    }
+    .aj-btn-add {
+      background: var(--salsa);
+      color: var(--cal);
+      border: 2px solid var(--frijol);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 9px 18px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-stamp);
+      transition: transform 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
+    }
+    .aj-btn-add:hover  { transform: translate(-1px,-2px); box-shadow: 4px 4px 0 var(--frijol); }
+    .aj-btn-add:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--frijol); }
+
+    /* =========================================================
+       GALLERY
+    ========================================================= */
+    .aj-gallery {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 48px;
+    }
+    .aj-gallery-img {
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 2px solid var(--frijol);
+      aspect-ratio: 4/3;
+      box-shadow: var(--shadow-sm);
+    }
+    .aj-gallery-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 400ms var(--ease-out);
+    }
+    .aj-gallery-img:hover img { transform: scale(1.04); }
+
+    /* =========================================================
+       STEPS
+    ========================================================= */
+    .aj-steps-wrap {
+      background: var(--frijol);
+    }
+    .aj-steps-wrap .aj-section-title { color: var(--masa); }
+    .aj-steps-wrap .aj-section-kicker { color: var(--kraft); }
+    .aj-steps-wrap .eyebrow { color: var(--textil-mostaza); }
+
+    .aj-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 32px;
+    }
+    .aj-step {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    .aj-step-num {
+      flex-shrink: 0;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--salsa);
+      border: 2px solid var(--salsa-deep);
+      box-shadow: 3px 3px 0 rgba(255,255,255,0.12);
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 22px;
+      color: var(--cal);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .aj-step-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--masa);
+      margin-bottom: 6px;
+      line-height: 1.15;
+    }
+    .aj-step-desc {
+      font-size: 15px;
+      color: var(--kraft);
+      line-height: 1.55;
+    }
+
+    /* =========================================================
+       FLOATING ORDER CHIP
+    ========================================================= */
+    .aj-order-chip {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--frijol);
+      color: var(--papel);
+      border: 2px solid var(--frijol);
+      border-radius: var(--radius-pill);
+      padding: 12px 20px 12px 14px;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 15px;
+      box-shadow: var(--shadow-lg);
+      transition: transform 220ms var(--ease-bounce), box-shadow 200ms var(--ease-out), opacity 200ms;
+    }
+    .aj-order-chip:hover {
+      transform: translate(-2px,-3px) scale(1.02);
+    }
+    .aj-order-chip[hidden] { display: none; }
+    .aj-order-count {
+      background: var(--salsa);
+      color: var(--cal);
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .aj-order-label { color: var(--masa-soft); }
+    .aj-order-total {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-style: italic;
+      color: var(--masa);
+      font-size: 18px;
+    }
+
+    /* =========================================================
+       MODAL
+    ========================================================= */
+    .aj-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(42,26,18,0.55);
+      backdrop-filter: blur(4px);
+      z-index: 300;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 250ms var(--ease-out);
+    }
+    .aj-modal-backdrop.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .aj-modal {
+      background: var(--papel);
+      border: 2px solid var(--frijol);
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+      border-bottom: none;
+      padding: 28px 24px 40px;
+      width: 100%;
+      max-width: 520px;
+      position: relative;
+      transform: translateY(100%);
+      transition: transform 320ms var(--ease-bounce);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .aj-modal-backdrop.open .aj-modal { transform: translateY(0); }
+
+    .aj-modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--kraft);
+      border: 1.5px solid var(--frijol);
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      font-size: 20px;
+      color: var(--frijol);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .aj-modal-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 28px;
+      color: var(--frijol);
+      margin: 6px 0 20px;
+      line-height: 1.1;
+      font-variation-settings: 'opsz' 72, 'SOFT' 100;
+    }
+    .aj-modal-items {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 0;
+    }
+    .aj-modal-items li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 15px;
+      color: var(--tinta);
+    }
+    .aj-modal-items li:last-child { border-bottom: none; }
+    .aj-modal-itemprice {
+      font-family: var(--font-hand);
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--salsa);
+    }
+    .aj-modal-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      background: var(--masa-soft);
+      border: 1.5px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+    .aj-modal-totalprice {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-style: italic;
+      font-size: 28px;
+      color: var(--salsa);
+    }
+    .aj-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .aj-field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--frijol);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .aj-field input {
+      font-family: var(--font-body);
+      font-size: 15px;
+      color: var(--tinta);
+      background: var(--cal);
+      border: 2px solid var(--frijol);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      outline: none;
+      box-shadow: 2px 2px 0 var(--frijol);
+      transition: border-color 120ms, box-shadow 120ms;
+      width: 100%;
+    }
+    .aj-field input:focus {
+      border-color: var(--salsa);
+      box-shadow: 2px 2px 0 var(--salsa-deep);
+    }
+    .aj-btn-block {
+      width: 100%;
+      justify-content: center;
+      margin-top: 8px;
+      font-size: 16px;
+      padding: 15px 24px;
+    }
+    .aj-modal-foot {
+      text-align: center;
+      font-size: 13px;
+      color: #8A6F52;
+      margin-top: 14px;
+      line-height: 1.4;
+    }
+
+    /* =========================================================
+       FOOTER
+    ========================================================= */
+    .aj-footer {
+      background: var(--frijol);
+      border-top: 2px solid var(--frijol-soft);
+      padding: 40px 24px;
+    }
+    .aj-footer-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+    .aj-footer-text { flex: 1; min-width: 200px; }
+    .aj-footer-tag {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--masa);
+      margin-bottom: 6px;
+      font-variation-settings: 'opsz' 36, 'SOFT' 100;
+    }
+    .aj-footer-meta {
+      font-size: 14px;
+      color: var(--kraft);
+      line-height: 1.5;
+    }
+
+    /* =========================================================
+       RESPONSIVE
+    ========================================================= */
+    @media (max-width: 768px) {
+      .aj-hero {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+      .aj-hero-image {
+        height: 56vw;
+        min-height: 260px;
+        order: -1;
+      }
+      .aj-hero-text { padding: 36px 22px 44px; }
+      .aj-hero-sub { max-width: 100%; }
+      .aj-gallery { grid-template-columns: 1fr 1fr; }
+      .aj-gallery-img:last-child { grid-column: 1 / -1; }
+      .aj-steps { grid-template-columns: 1fr; }
+      .aj-header-inner { flex-wrap: wrap; gap: 10px; }
+    }
+    @media (max-width: 480px) {
+      .aj-menu-grid { grid-template-columns: 1fr; }
+      .aj-gallery { grid-template-columns: 1fr; }
+      .aj-gallery-img { aspect-ratio: 16/9; grid-column: auto !important; }
+    }
   </style>
 </head>
 <body>
-  <div id="root"></div>
 
-  <script type="text/babel">
-    const { useState, useEffect, useCallback, useMemo, useRef } = React;
-
-    /* ─── API ──────────────────────────────────────────────────────────────── */
-    const API_BASE = 'http://localhost:3001';
-
-    async function apiFetch(path, opts) {
-      const res = await fetch(API_BASE + path, { signal: opts?.signal });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    }
-
-    function useAPI(path, deps = []) {
-      const [data, setData]     = useState(null);
-      const [loading, setLoading] = useState(false);
-      const [error, setError]   = useState(null);
-
-      useEffect(() => {
-        if (!path) { setData(null); setLoading(false); return; }
-        const ctrl = new AbortController();
-        setLoading(true);
-        apiFetch(path, { signal: ctrl.signal })
-          .then(d => { setData(d); setError(null); })
-          .catch(e => { if (e.name !== 'AbortError') setError(e.message); })
-          .finally(() => setLoading(false));
-        return () => ctrl.abort();
-      }, deps);
-
-      return { data, loading, error };
-    }
-
-    /* ─── UTILS ────────────────────────────────────────────────────────────── */
-    function fmt(n) {
-      if (!n) return 'Q0';
-      if (n >= 1e9) return `Q${(n/1e9).toFixed(1)}B`;
-      if (n >= 1e6) return `Q${(n/1e6).toFixed(1)}M`;
-      if (n >= 1e3) return `Q${(n/1e3).toFixed(0)}K`;
-      return `Q${n}`;
-    }
-    function fmtFull(n) { return 'Q' + (n||0).toLocaleString('es-GT'); }
-
-    function riskLabel(r) {
-      if (r >= 75) return 'CRÍTICO';
-      if (r >= 55) return 'ALTO';
-      if (r >= 35) return 'MEDIO';
-      return 'BAJO';
-    }
-    function riskColor(r) {
-      if (r >= 75) return '#ef4444';
-      if (r >= 55) return '#f59e0b';
-      if (r >= 35) return '#eab308';
-      return '#10b981';
-    }
-    function riskBgStyle(r) {
-      const c = riskColor(r);
-      return { background: `${c}12`, borderColor: `${c}33`, color: c };
-    }
-
-    function severityColor(s) {
-      return s==='critical'?'#ef4444':s==='high'?'#f59e0b':s==='medium'?'#eab308':'#10b981';
-    }
-    function severityLabel(s) {
-      return s==='critical'?'CRÍTICO':s==='high'?'ALTO':s==='medium'?'MEDIO':'BAJO';
-    }
-
-    /* ─── ICONS ────────────────────────────────────────────────────────────── */
-    const Icon = {
-      Shield:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
-      Alert:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
-      Search:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
-      ChevRight:()=><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>,
-      ExtLink:()=><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
-      Trend:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>,
-      Net:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="3"/><circle cx="4" cy="19" r="3"/><circle cx="20" cy="19" r="3"/><line x1="12" y1="8" x2="4" y2="16"/><line x1="12" y1="8" x2="20" y2="16"/></svg>,
-      File:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
-      Build:()=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>,
-      X:()=><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
-      Refresh:()=><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.3"/></svg>,
-    };
-
-    /* ─── PRIMITIVES ───────────────────────────────────────────────────────── */
-    function RiskBar({ value }) {
-      return (
-        <div style={{ height:3, background:'rgba(255,255,255,0.06)', borderRadius:2, overflow:'hidden' }}>
-          <div className="bar-animate" style={{ height:'100%', width:`${value}%`, background:riskColor(value), borderRadius:2 }} />
-        </div>
-      );
-    }
-
-    function RiskPill({ value }) {
-      return (
-        <span className="pill" style={riskBgStyle(value)}>
-          {riskLabel(value)} {value}
+  <!-- HEADER -->
+  <header class="aj-header">
+    <div class="aj-header-inner">
+      <img src="assets/logo-antojos.svg" alt="Antojos" class="aj-logo" />
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span class="aj-chip-viernes">
+          <span class="aj-chip-dot"></span>
+          Viernes — bajo pedido
         </span>
-      );
-    }
+        <a href="https://wa.me/50200000000?text=Hola%2C%20quiero%20hacer%20un%20pedido%20de%20Antojos%20%F0%9F%8C%B6%EF%B8%8F"
+           class="btn-wa" target="_blank" rel="noopener"
+           style="padding:8px 16px;font-size:13px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+          Pedir ahora
+        </a>
+      </div>
+    </div>
+  </header>
 
-    function ModalidadPill({ modalidad }) {
-      const isCD  = modalidad === 'Compra Directa';
-      const isCot = modalidad === 'Cotización';
-      const color  = isCD ? '#ef4444' : isCot ? '#f59e0b' : '#10b981';
-      const bg     = isCD ? 'rgba(239,68,68,0.08)' : isCot ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)';
-      const border = isCD ? 'rgba(239,68,68,0.2)'  : isCot ? 'rgba(245,158,11,0.2)'  : 'rgba(16,185,129,0.2)';
-      return <span className="pill" style={{ color, background:bg, borderColor:border }}>{modalidad}</span>;
-    }
+  <!-- HERO -->
+  <section class="aj-hero">
+    <div class="aj-hero-text">
+      <span class="eyebrow aj-hero-eyebrow">MENÚ DEL VIERNES · BAJO PEDIDO</span>
+      <h1 class="aj-hero-title">
+        Hechas<br>en<br><em>casa.</em>
+      </h1>
+      <p class="aj-hero-sub">
+        Tostadas con salsa, aguacate y frijol. Arroz en leche con canela.
+        Comida guatemalteca real, hecha con cariño en la colonia.
+      </p>
+      <div class="aj-hero-actions">
+        <button class="btn-primary" id="hero-cta">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          Ver el menú
+        </button>
+        <a href="https://wa.me/50200000000?text=Hola%2C%20quiero%20hacer%20un%20pedido%20de%20Antojos%20%F0%9F%8C%B6%EF%B8%8F"
+           class="btn-secondary" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+          WhatsApp
+        </a>
+      </div>
+      <div class="aj-hero-note">
+        <span class="aj-hero-badge">Hechas en casa</span>
+        <span>Entrega en la colonia, sin costo.</span>
+      </div>
+    </div>
+    <div class="aj-hero-image">
+      <img src="assets/tostadas.jpg"
+           alt="Tostadas de Antojos — salsa, aguacate y frijol" />
+      <div class="aj-price-hero">Q15</div>
+    </div>
+  </section>
 
-    function Skeleton({ w='100%', h=16 }) {
-      return <div className="skeleton" style={{ width:w, height:h }} />;
-    }
+  <div class="divider-textil" aria-hidden="true"></div>
 
-    function StatCard({ label, value, sub, accent, icon, loading }) {
-      return (
-        <div style={{ border:'1px solid rgba(255,255,255,0.06)', background:'rgba(255,255,255,0.02)', borderRadius:8, padding:'20px 24px' }}>
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
-            <span style={{ fontSize:11, color:'#737373', fontFamily:'Space Mono', letterSpacing:'0.06em', textTransform:'uppercase' }}>{label}</span>
-            {icon && <span style={{ color:accent||'#737373', opacity:0.8 }}>{icon}</span>}
+  <!-- MENU -->
+  <section class="aj-section" id="menu">
+    <div class="aj-section-inner">
+      <span class="eyebrow aj-section-eyebrow">EL MENÚ</span>
+      <h2 class="aj-section-title">¿Cuál es tu antojo?</h2>
+      <p class="aj-section-kicker">Todo hecho el mismo día, con ingredientes frescos. Pedís, yo cocino, llegás.</p>
+
+      <div class="aj-menu-grid">
+
+        <article class="aj-menu-card">
+          <div class="aj-menu-thumb" style="background-image:url('assets/tostadas.jpg')">
+            <span class="aj-price-stamp">Q15</span>
           </div>
-          {loading
-            ? <Skeleton h={32} w="60%" />
-            : <div style={{ fontSize:28, fontWeight:700, letterSpacing:'-0.02em', color:accent||'#f5f5f5', lineHeight:1 }}>{value}</div>
-          }
-          {sub && <div style={{ marginTop:8, fontSize:12, color:'#737373' }}>{loading ? <Skeleton h={12} w="80%" /> : sub}</div>}
+          <div class="aj-menu-body">
+            <div class="aj-menu-tags">
+              <span class="aj-tag aj-tag-salsa">🌶️ Clásico</span>
+              <span class="aj-tag aj-tag-aguacate">Vegetariano</span>
+            </div>
+            <h3 class="aj-menu-name">Tostadas</h3>
+            <p class="aj-menu-desc">Salsa roja casera, guacamol y frijol negro — 2 tostadas crujientes, recién hechas.</p>
+            <div class="aj-menu-foot">
+              <span class="aj-menu-unit">2 tostadas por porción</span>
+              <button class="aj-btn-add" onclick="addToOrder('tostadas','Tostadas',15)">+ Agregar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="aj-menu-card">
+          <div class="aj-menu-thumb" style="background-image:url('assets/arroz-en-leche.jpg')">
+            <span class="aj-price-stamp" style="font-size:18px;padding:5px 12px;">Preg. precio</span>
+          </div>
+          <div class="aj-menu-body">
+            <div class="aj-menu-tags">
+              <span class="aj-tag aj-tag-kraft">Postre</span>
+              <span class="aj-tag aj-tag-aguacate">Casero</span>
+            </div>
+            <h3 class="aj-menu-name">Arroz en leche</h3>
+            <p class="aj-menu-desc">Cremoso, espolvoreado con canela. Receta de la abuela, servido en vaso frío.</p>
+            <div class="aj-menu-foot">
+              <span class="aj-menu-unit">Vaso individual</span>
+              <button class="aj-btn-add" onclick="addToOrder('arroz','Arroz en leche',0)">+ Agregar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="aj-menu-card" style="opacity:0.68;pointer-events:none;filter:saturate(0.55)">
+          <div class="aj-menu-thumb" style="background-image:url('assets/rellenitos.jpg')">
+            <span class="aj-price-stamp" style="font-size:18px;padding:5px 12px;">Próximo</span>
+          </div>
+          <div class="aj-menu-body">
+            <div class="aj-menu-tags">
+              <span class="aj-tag aj-tag-kraft">Próximamente</span>
+            </div>
+            <h3 class="aj-menu-name">Rellenitos de plátano</h3>
+            <p class="aj-menu-desc">Plátano maduro relleno de frijol negro, fritos y espolvoreados con azúcar. ¡Pronto!</p>
+            <div class="aj-menu-foot">
+              <span class="aj-menu-unit">Porción</span>
+              <span style="font-size:13px;color:#6B8E23;font-weight:700;">Próximamente 🌽</span>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- Mood gallery -->
+      <div class="aj-gallery">
+        <div class="aj-gallery-img">
+          <img src="assets/tostadas.jpg" alt="Tostadas caseras" loading="lazy" />
         </div>
-      );
-    }
-
-    /* ─── TAB: CONTRATOS ───────────────────────────────────────────────────── */
-    function TabContratos() {
-      const [search, setSearch]       = useState('');
-      const [searchInput, setSearchInput] = useState('');
-      const [modalidad, setModalidad] = useState('');
-      const [sort, setSort]           = useState('riesgo');
-      const [page, setPage]           = useState(1);
-      const [selected, setSelected]   = useState(null);
-
-      const qs = new URLSearchParams({ q:search, modalidad, sort, page, limit:15 });
-      const { data, loading } = useAPI(`/api/contratos?${qs}`, [search, modalidad, sort, page]);
-
-      const contratos = data?.data || [];
-      const total     = data?.total || 0;
-
-      // Buscar contrato seleccionado
-      const { data: detail } = useAPI(selected ? `/api/contratos/${selected}` : null, [selected]);
-
-      function handleSearch(e) {
-        e.preventDefault();
-        setSearch(searchInput);
-        setPage(1);
-      }
-
-      return (
-        <div>
-          {/* Filters */}
-          <form onSubmit={handleSearch} style={{ display:'flex', gap:12, marginBottom:20, flexWrap:'wrap' }}>
-            <div style={{ flex:1, minWidth:200, display:'flex', alignItems:'center', gap:8, border:'1px solid rgba(255,255,255,0.08)', borderRadius:6, padding:'8px 12px', background:'rgba(255,255,255,0.02)' }}>
-              <span style={{ color:'#737373', flexShrink:0 }}><Icon.Search /></span>
-              <input value={searchInput} onChange={e => setSearchInput(e.target.value)}
-                placeholder="Buscar contrato, empresa, ministerio..."
-                style={{ background:'transparent', border:'none', outline:'none', color:'#f5f5f5', fontSize:13, width:'100%', fontFamily:'Space Grotesk' }}
-              />
-              {searchInput && <button type="button" onClick={() => { setSearchInput(''); setSearch(''); setPage(1); }} style={{ color:'#737373', flexShrink:0 }}><Icon.X /></button>}
-            </div>
-            <select value={modalidad} onChange={e => { setModalidad(e.target.value); setPage(1); }}
-              style={{ background:'rgba(255,255,255,0.02)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:6, padding:'8px 12px', color:'#f5f5f5', fontSize:13, fontFamily:'Space Grotesk', outline:'none' }}>
-              <option value="">Todas las modalidades</option>
-              <option value="Compra Directa">Compra Directa</option>
-              <option value="Cotización">Cotización</option>
-              <option value="Licitación Pública">Licitación Pública</option>
-            </select>
-            <select value={sort} onChange={e => { setSort(e.target.value); setPage(1); }}
-              style={{ background:'rgba(255,255,255,0.02)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:6, padding:'8px 12px', color:'#f5f5f5', fontSize:13, fontFamily:'Space Grotesk', outline:'none' }}>
-              <option value="riesgo">Ordenar: Riesgo</option>
-              <option value="monto">Ordenar: Monto</option>
-              <option value="fecha">Ordenar: Fecha</option>
-            </select>
-          </form>
-
-          <div style={{ fontSize:11, color:'#737373', fontFamily:'Space Mono', marginBottom:12 }}>
-            {loading ? '...' : `${total} contratos encontrados`}
-          </div>
-
-          {/* Table */}
-          <div style={{ border:'1px solid rgba(255,255,255,0.06)', borderRadius:8, overflow:'hidden' }}>
-            <div style={{ display:'grid', gridTemplateColumns:'180px 1fr 140px 100px 80px 40px', padding:'10px 16px', borderBottom:'1px solid rgba(255,255,255,0.06)', background:'rgba(255,255,255,0.02)' }}>
-              {['NOG / Fecha','Descripción','Modalidad','Monto','Riesgo',''].map((h,i) => (
-                <span key={i} style={{ fontSize:10, color:'#737373', fontFamily:'Space Mono', letterSpacing:'0.06em', textTransform:'uppercase' }}>{h}</span>
-              ))}
-            </div>
-
-            {loading
-              ? Array.from({length:8}).map((_,i) => (
-                  <div key={i} style={{ padding:'14px 16px', borderBottom:'1px solid rgba(255,255,255,0.04)', display:'flex', gap:16 }}>
-                    <Skeleton w={120} h={12} /><Skeleton h={12} /><Skeleton w={80} h={12} />
-                  </div>
-                ))
-              : contratos.map((c, i) => (
-                <div key={c.nog} className="row-hover"
-                  onClick={() => setSelected(selected === c.nog ? null : c.nog)}
-                  style={{ display:'grid', gridTemplateColumns:'180px 1fr 140px 100px 80px 40px', alignItems:'center', padding:'14px 16px', borderBottom: i < contratos.length-1 ? '1px solid rgba(255,255,255,0.04)' : 'none', cursor:'pointer', background: selected===c.nog ? 'rgba(255,255,255,0.03)' : 'transparent', transition:'background 0.15s' }}>
-                  <div>
-                    <div style={{ fontSize:11, fontFamily:'Space Mono', color:'#737373' }}>{c.nog}</div>
-                    <div style={{ fontSize:11, color:'#525252', marginTop:2 }}>{c.fecha}</div>
-                  </div>
-                  <div style={{ paddingRight:16 }}>
-                    <div style={{ fontSize:13, color:'#f5f5f5', lineHeight:1.3 }}>{c.descripcion}</div>
-                    <div style={{ fontSize:11, color:'#737373', marginTop:3 }}>{c.contratista}</div>
-                    {c.flags.length > 0 && (
-                      <div style={{ display:'flex', flexWrap:'wrap', gap:4, marginTop:6 }}>
-                        {c.flags.slice(0,2).map((f,fi) => (
-                          <span key={fi} style={{ fontSize:10, padding:'1px 6px', borderRadius:3, background:'rgba(245,158,11,0.08)', border:'1px solid rgba(245,158,11,0.15)', color:'#d97706', fontFamily:'Space Mono' }}>{f}</span>
-                        ))}
-                        {c.flags.length > 2 && <span style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono' }}>+{c.flags.length-2}</span>}
-                      </div>
-                    )}
-                  </div>
-                  <div><ModalidadPill modalidad={c.modalidad} /></div>
-                  <div style={{ fontSize:13, fontFamily:'Space Mono', color:'#f5f5f5' }}>{fmt(c.monto)}</div>
-                  <div>
-                    <span style={{ fontSize:13, fontFamily:'Space Mono', fontWeight:700, color:riskColor(c.riesgo) }}>{c.riesgo}</span>
-                    <RiskBar value={c.riesgo} />
-                  </div>
-                  <div style={{ color:'#525252' }}><Icon.ChevRight /></div>
-                </div>
-              ))
-            }
-          </div>
-
-          {/* Pagination */}
-          {!loading && total > 15 && (
-            <div style={{ display:'flex', gap:8, marginTop:12, justifyContent:'center' }}>
-              {[...Array(Math.ceil(total/15))].slice(0,8).map((_,i) => (
-                <button key={i} onClick={() => setPage(i+1)}
-                  style={{ width:28, height:28, borderRadius:4, border:'1px solid rgba(255,255,255,0.08)', background: page===i+1 ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.02)', color: page===i+1 ? '#f59e0b' : '#737373', fontSize:12, fontFamily:'Space Mono', cursor:'pointer' }}>
-                  {i+1}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Detail panel */}
-          {selected && detail && (
-            <div style={{ marginTop:16, border:'1px solid rgba(245,158,11,0.2)', borderRadius:8, background:'rgba(245,158,11,0.03)', padding:24 }}>
-              <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:20 }}>
-                <div>
-                  <div style={{ fontSize:11, fontFamily:'Space Mono', color:'#d97706', marginBottom:6 }}>{detail.nog}</div>
-                  <h3 style={{ fontSize:16, fontWeight:600, color:'#f5f5f5', lineHeight:1.3, marginBottom:4 }}>{detail.descripcion}</h3>
-                  <div style={{ fontSize:13, color:'#737373' }}>{detail.ministerio} — {detail.departamento}</div>
-                </div>
-                <RiskPill value={detail.riesgo} />
-              </div>
-              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:16, marginBottom:20 }}>
-                {[{l:'Contratista',v:detail.contratista},{l:'Monto',v:fmtFull(detail.monto)},{l:'Modalidad',v:detail.modalidad},{l:'Fecha',v:detail.fecha}].map((item,i) => (
-                  <div key={i}>
-                    <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>{item.l}</div>
-                    <div style={{ fontSize:13, color:'#f5f5f5', fontWeight:500 }}>{item.v}</div>
-                  </div>
-                ))}
-              </div>
-              {detail.flags?.length > 0 && (
-                <div>
-                  <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:10 }}>Alertas detectadas</div>
-                  {detail.flags.map((f,i) => (
-                    <div key={i} style={{ display:'flex', alignItems:'flex-start', gap:10, marginBottom:8 }}>
-                      <span style={{ color:'#f59e0b', flexShrink:0, marginTop:1 }}><Icon.Alert /></span>
-                      <span style={{ fontSize:13, color:'#d4d4d4' }}>{f}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {detail.otros_contratos?.length > 0 && (
-                <div style={{ marginTop:16, paddingTop:16, borderTop:'1px solid rgba(255,255,255,0.06)' }}>
-                  <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:10 }}>
-                    Otros contratos del mismo contratista ({detail.otros_contratos.length})
-                  </div>
-                  {detail.otros_contratos.slice(0,3).map((c,i) => (
-                    <div key={i} style={{ display:'flex', justifyContent:'space-between', padding:'6px 0', borderBottom:'1px solid rgba(255,255,255,0.04)' }}>
-                      <span style={{ fontSize:11, fontFamily:'Space Mono', color:'#737373' }}>{c.nog}</span>
-                      <span style={{ fontSize:11, fontFamily:'Space Mono', color:riskColor(c.riesgo) }}>{fmt(c.monto)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {(() => {
-                const nog = detail.nog || '';
-                const isNumericNog = /^\d{7,12}$/.test(nog);
-                const srcUrl = detail.url_fuente
-                  || (isNumericNog ? `https://guatecompras.gt/concursos/detalleLlNegocio.aspx?nog=${nog}` : null);
-                const searchUrl = `https://guatecompras.gt/concursos/consultaConAvanz.aspx`;
-                return (
-                  <div style={{ marginTop:16, paddingTop:16, borderTop:'1px solid rgba(255,255,255,0.06)', display:'flex', gap:8, flexWrap:'wrap' }}>
-                    {srcUrl
-                      ? <a href={srcUrl} target="_blank" rel="noopener"
-                          style={{ fontSize:12, color:'#737373', fontFamily:'Space Mono', display:'inline-flex', alignItems:'center', gap:6, padding:'6px 12px', border:'1px solid rgba(255,255,255,0.08)', borderRadius:5, textDecoration:'none' }}>
-                          <Icon.ExtLink /> Ver en Guatecompras
-                        </a>
-                      : <a href={searchUrl} target="_blank" rel="noopener"
-                          style={{ fontSize:12, color:'#737373', fontFamily:'Space Mono', display:'inline-flex', alignItems:'center', gap:6, padding:'6px 12px', border:'1px solid rgba(255,255,255,0.08)', borderRadius:5, textDecoration:'none' }}>
-                          <Icon.ExtLink /> Buscar en Guatecompras
-                        </a>
-                    }
-                    <a href={`https://guatecompras.gt/concursos/consultaConAvanz.aspx`} target="_blank" rel="noopener"
-                      style={{ fontSize:12, color:'#525252', fontFamily:'Space Mono', display:'inline-flex', alignItems:'center', gap:6, padding:'6px 12px', border:'1px solid rgba(255,255,255,0.05)', borderRadius:5, textDecoration:'none' }}>
-                      <Icon.ExtLink /> Portal Oficial
-                    </a>
-                  </div>
-                );
-              })()}
-            </div>
-          )}
+        <div class="aj-gallery-img">
+          <img src="assets/arroz-en-leche.jpg" alt="Arroz en leche" loading="lazy" />
         </div>
-      );
-    }
-
-    /* ─── TAB: CONTRATISTAS ────────────────────────────────────────────────── */
-    function TabContratistas() {
-      const [selected, setSelected] = useState(null);
-      const { data, loading } = useAPI('/api/contratistas?sort=riesgo&limit=20', []);
-      const contratistas = data?.data || [];
-
-      const { data: detail } = useAPI(selected ? `/api/contratistas/${selected}` : null, [selected]);
-
-      return (
-        <div>
-          {loading
-            ? <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))', gap:16 }}>
-                {Array.from({length:6}).map((_,i) => <div key={i} className="skeleton" style={{ height:200, borderRadius:8 }} />)}
-              </div>
-            : (
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))', gap:16, marginBottom:24 }}>
-              {contratistas.map((e, i) => (
-                <div key={e.nit} onClick={() => setSelected(selected===e.nit ? null : e.nit)}
-                  style={{ border:`1px solid ${selected===e.nit ? 'rgba(245,158,11,0.3)' : 'rgba(255,255,255,0.06)'}`, borderRadius:8, padding:20, cursor:'pointer', background:selected===e.nit ? 'rgba(245,158,11,0.03)' : 'rgba(255,255,255,0.01)', transition:'all 0.15s' }}>
-                  <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:16 }}>
-                    <div style={{ flex:1, paddingRight:12 }}>
-                      <div style={{ fontSize:13, fontWeight:600, color:'#f5f5f5', lineHeight:1.3, marginBottom:4 }}>{e.nombre}</div>
-                      <div style={{ fontSize:11, fontFamily:'Space Mono', color:'#525252' }}>NIT {e.nit}</div>
-                    </div>
-                    <RiskPill value={e.riesgo} />
-                  </div>
-                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12, marginBottom:14 }}>
-                    {[{l:'Contratos',v:e.total_contratos},{l:'Directas',v:e.contratos_directos,color:e.contratos_directos>5?'#ef4444':'#f5f5f5'},{l:'Total',v:fmt(e.monto_total)}].map((s,si) => (
-                      <div key={si}>
-                        <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', marginBottom:4 }}>{s.l}</div>
-                        <div style={{ fontSize:16, fontWeight:700, fontFamily:'Space Mono', color:s.color||'#f5f5f5' }}>{s.v}</div>
-                      </div>
-                    ))}
-                  </div>
-                  {e.total_contratos > 0 && (
-                    <div style={{ marginBottom:12 }}>
-                      <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
-                        <span style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono' }}>DIRECTAS vs LICITACIÓN</span>
-                        <span style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono' }}>{e.contratos_directos}/{e.total_contratos}</span>
-                      </div>
-                      <div style={{ height:4, background:'rgba(255,255,255,0.06)', borderRadius:2, overflow:'hidden' }}>
-                        <div className="bar-animate" style={{ height:'100%', width:`${(e.contratos_directos/e.total_contratos)*100}%`, background: e.contratos_directos/e.total_contratos > 0.7 ? '#ef4444' : '#f59e0b', borderRadius:2 }} />
-                      </div>
-                    </div>
-                  )}
-                  {e.alertas?.length > 0 && (
-                    <div style={{ display:'flex', alignItems:'flex-start', gap:8 }}>
-                      <span style={{ color:'#f59e0b', flexShrink:0, marginTop:1 }}><Icon.Alert /></span>
-                      <span style={{ fontSize:11, color:'#a3a3a3', lineHeight:1.4 }}>{e.alertas[0]}</span>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {selected && detail && (
-            <div style={{ border:'1px solid rgba(245,158,11,0.2)', borderRadius:8, background:'rgba(245,158,11,0.03)', padding:24 }}>
-              <h3 style={{ fontSize:15, fontWeight:600, color:'#f5f5f5', marginBottom:16 }}>Red empresarial — {detail.nombre}</h3>
-              {detail.nits_relacionados?.length > 0
-                ? detail.nits_relacionados.map((nit, ri) => (
-                  <div key={ri} style={{ display:'flex', alignItems:'center', gap:12, marginBottom:8 }}>
-                    <div style={{ width:6, height:6, borderRadius:'50%', background:'#f59e0b', flexShrink:0 }} />
-                    <span style={{ fontSize:13, color:'#d4d4d4', fontFamily:'Space Mono' }}>{nit}</span>
-                    <div style={{ flex:1, height:1, background:'rgba(245,158,11,0.15)' }} />
-                    <span style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono' }}>SOCIOS COMUNES</span>
-                  </div>
-                ))
-                : <p style={{ fontSize:13, color:'#737373' }}>Sin empresas relacionadas registradas.</p>
-              }
-              {detail.contratos?.length > 0 && (
-                <div style={{ marginTop:16, paddingTop:16, borderTop:'1px solid rgba(255,255,255,0.06)' }}>
-                  <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', marginBottom:10 }}>Contratos adjudicados ({detail.contratos.length})</div>
-                  {detail.contratos.slice(0,5).map((c,ci) => (
-                    <div key={ci} style={{ display:'flex', justifyContent:'space-between', padding:'6px 0', borderBottom:'1px solid rgba(255,255,255,0.04)', fontSize:12 }}>
-                      <span style={{ fontFamily:'Space Mono', color:'#737373' }}>{c.nog}</span>
-                      <span style={{ color:'#a3a3a3' }}>{c.ministerio.slice(0,30)}</span>
-                      <span style={{ fontFamily:'Space Mono', color:riskColor(c.riesgo) }}>{fmt(c.monto)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+        <div class="aj-gallery-img">
+          <img src="assets/rellenitos.jpg" alt="Rellenitos de plátano sobre textil típico" loading="lazy" />
         </div>
-      );
-    }
+      </div>
+    </div>
+  </section>
 
-    /* ─── TAB: ALERTAS ─────────────────────────────────────────────────────── */
-    function TabAlertas() {
-      const { data, loading } = useAPI('/api/alertas?limit=50', []);
-      const alertas = data?.data || [];
+  <div class="divider-textil" aria-hidden="true"></div>
 
-      if (loading) return (
-        <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-          {Array.from({length:4}).map((_,i) => <div key={i} className="skeleton" style={{ height:100, borderRadius:8 }} />)}
-        </div>
-      );
-
-      return (
-        <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-          {alertas.map((a, i) => {
-            const sc = severityColor(a.severidad);
-            return (
-              <div key={a.id || i} style={{ border:`1px solid ${sc}33`, borderRadius:8, background:`${sc}08`, padding:20 }}>
-                <div style={{ display:'flex', alignItems:'flex-start', gap:16 }}>
-                  <div style={{ width:36, height:36, borderRadius:6, flexShrink:0, background:`${sc}18`, display:'flex', alignItems:'center', justifyContent:'center', color:sc }}>
-                    <Icon.Alert />
-                  </div>
-                  <div style={{ flex:1 }}>
-                    <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:8, flexWrap:'wrap' }}>
-                      <span className="pill" style={{ color:sc, background:`${sc}12`, borderColor:`${sc}33` }}>{a.tipo}</span>
-                      <span style={{ fontSize:11, color:'#525252', fontFamily:'Space Mono' }}>{a.ministerio}</span>
-                      <span style={{ fontSize:11, color:'#525252', fontFamily:'Space Mono' }}>{a.fecha_detectada?.slice(0,10)}</span>
-                    </div>
-                    <p style={{ fontSize:14, color:'#d4d4d4', lineHeight:1.6, marginBottom:12 }}>{a.descripcion}</p>
-                    <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-                      {a.nogs?.map((nog,ni) => (
-                        <span key={ni} style={{ fontSize:10, padding:'2px 8px', borderRadius:4, background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', color:'#737373', fontFamily:'Space Mono' }}>{nog}</span>
-                      ))}
-                    </div>
-                  </div>
-                  <div style={{ flexShrink:0, fontSize:11, fontFamily:'Space Mono', fontWeight:700, color:sc }}>
-                    {severityLabel(a.severidad)}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-          {alertas.length === 0 && (
-            <div style={{ textAlign:'center', padding:64, color:'#525252', fontFamily:'Space Mono', fontSize:13 }}>
-              Sin alertas activas
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    /* ─── TAB: MINISTERIOS ─────────────────────────────────────────────────── */
-    function TabMinisterios() {
-      const { data, loading } = useAPI('/api/ministerios', []);
-      const ministerios = data?.data || [];
-      const maxPres = ministerios.length ? Math.max(...ministerios.map(m => m.presupuesto)) : 1;
-
-      const totalPres = ministerios.reduce((s, m) => s + (m.presupuesto||0), 0);
-      const totalEjec = ministerios.reduce((s, m) => s + (m.ejecutado||0), 0);
-      const pctGlobal = totalPres > 0 ? (totalEjec / totalPres * 100) : 0;
-      const montoRiesgo = ministerios.reduce((s, m) => s + (m.riesgo > 55 ? m.ejecutado : 0), 0);
-
-      if (loading) return (
-        <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16, marginBottom:24 }}>
-            {Array.from({length:3}).map((_,i) => <div key={i} className="skeleton" style={{ height:100, borderRadius:8 }} />)}
+  <!-- STEPS -->
+  <section class="aj-section aj-steps-wrap" id="como-pedir">
+    <div class="aj-section-inner">
+      <span class="eyebrow aj-section-eyebrow">CÓMO FUNCIONA</span>
+      <h2 class="aj-section-title">Pedir es fácil</h2>
+      <p class="aj-section-kicker">Sin apps, sin complicaciones — solo vos, yo y WhatsApp.</p>
+      <ol class="aj-steps">
+        <li class="aj-step">
+          <span class="aj-step-num">1</span>
+          <div>
+            <h4 class="aj-step-title">Hacé tu pedido</h4>
+            <p class="aj-step-desc">Escribime por WhatsApp antes del jueves. Decime qué querés y a qué casa llego.</p>
           </div>
-          {Array.from({length:6}).map((_,i) => <div key={i} className="skeleton" style={{ height:56, borderRadius:6 }} />)}
-        </div>
-      );
-
-      return (
-        <div>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:12, marginBottom:32 }}>
-            <div style={{ border:'1px solid rgba(255,255,255,0.06)', borderRadius:8, padding:20 }}>
-              <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', marginBottom:12 }}>Presupuesto total</div>
-              <div style={{ fontSize:28, fontWeight:700, fontFamily:'Space Mono', color:'#f5f5f5', letterSpacing:'-0.02em' }}>{fmt(totalPres)}</div>
-            </div>
-            <div style={{ border:'1px solid rgba(16,185,129,0.2)', borderRadius:8, padding:20, background:'rgba(16,185,129,0.03)' }}>
-              <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', marginBottom:12 }}>Ejecutado</div>
-              <div style={{ fontSize:28, fontWeight:700, fontFamily:'Space Mono', color:'#10b981', letterSpacing:'-0.02em' }}>{pctGlobal.toFixed(1)}%</div>
-              <div style={{ fontSize:12, color:'#737373', marginTop:4 }}>{fmt(totalEjec)} ejecutados</div>
-            </div>
-            <div style={{ border:'1px solid rgba(239,68,68,0.2)', borderRadius:8, padding:20, background:'rgba(239,68,68,0.03)' }}>
-              <div style={{ fontSize:10, color:'#525252', fontFamily:'Space Mono', textTransform:'uppercase', marginBottom:12 }}>En zona de riesgo</div>
-              <div style={{ fontSize:28, fontWeight:700, fontFamily:'Space Mono', color:'#ef4444', letterSpacing:'-0.02em' }}>{fmt(montoRiesgo)}</div>
-              <div style={{ fontSize:12, color:'#737373', marginTop:4 }}>Entidades con riesgo &gt;55</div>
-            </div>
+        </li>
+        <li class="aj-step">
+          <span class="aj-step-num">2</span>
+          <div>
+            <h4 class="aj-step-title">Esperá el viernes</h4>
+            <p class="aj-step-desc">Cocino temprano, todo recién hecho. Te confirmo la hora cuando esté listo.</p>
           </div>
-
-          <div style={{ border:'1px solid rgba(255,255,255,0.06)', borderRadius:8, overflow:'hidden' }}>
-            <div style={{ padding:'12px 20px', borderBottom:'1px solid rgba(255,255,255,0.06)', background:'rgba(255,255,255,0.02)' }}>
-              <span style={{ fontSize:10, color:'#737373', fontFamily:'Space Mono', textTransform:'uppercase', letterSpacing:'0.06em' }}>Ejecución presupuestaria por entidad — 2024</span>
-            </div>
-            {ministerios.map((m, i) => {
-              const pct = m.presupuesto > 0 ? (m.ejecutado / m.presupuesto * 100) : 0;
-              const color = m.riesgo >= 75 ? '#ef4444' : m.riesgo >= 55 ? '#f59e0b' : '#10b981';
-              return (
-                <div key={m.id} style={{ padding:'16px 20px', borderBottom: i < ministerios.length-1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
-                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
-                    <div style={{ display:'flex', alignItems:'center', gap:12, flex:1 }}>
-                      <div style={{ width:6, height:6, borderRadius:'50%', flexShrink:0, background:color }} />
-                      <span style={{ fontSize:13, color:'#f5f5f5' }}>{m.nombre}</span>
-                    </div>
-                    <div style={{ display:'flex', alignItems:'center', gap:16, flexShrink:0 }}>
-                      <span style={{ fontSize:12, fontFamily:'Space Mono', color:'#737373' }}>{fmt(m.ejecutado)} / {fmt(m.presupuesto)}</span>
-                      <span style={{ fontSize:12, fontFamily:'Space Mono', color: pct > 98 ? '#ef4444' : '#10b981' }}>{pct.toFixed(1)}%</span>
-                      <span className="pill" style={{ ...riskBgStyle(m.riesgo), minWidth:50, justifyContent:'center' }}>{m.riesgo}</span>
-                    </div>
-                  </div>
-                  <div style={{ height:4, background:'rgba(255,255,255,0.04)', borderRadius:2, overflow:'hidden', maxWidth: `${(m.presupuesto/maxPres)*100}%` }}>
-                    <div className="bar-animate" style={{ height:'100%', width:`${pct}%`, background:color, borderRadius:2 }} />
-                  </div>
-                </div>
-              );
-            })}
+        </li>
+        <li class="aj-step">
+          <span class="aj-step-num">3</span>
+          <div>
+            <h4 class="aj-step-title">Llega a tu puerta</h4>
+            <p class="aj-step-desc">Entrego en la colonia, sin costo de envío. Caliente, fresco, con cariño.</p>
           </div>
-        </div>
-      );
+        </li>
+      </ol>
+      <div style="margin-top:44px;text-align:center;">
+        <a href="https://wa.me/50200000000?text=Hola%2C%20quiero%20hacer%20un%20pedido%20de%20Antojos%20%F0%9F%8C%B6%EF%B8%8F"
+           class="btn-wa" target="_blank" rel="noopener" style="display:inline-flex;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+          ¿Antojo? Escribime
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider-textil" aria-hidden="true"></div>
+
+  <!-- FOOTER -->
+  <footer class="aj-footer">
+    <div class="aj-footer-inner">
+      <img src="assets/logo-antojos-stamp.svg" alt="Antojos sello" width="80" height="80" />
+      <div class="aj-footer-text">
+        <p class="aj-footer-tag">Hechos en casa, con cariño.</p>
+        <p class="aj-footer-meta">
+          Pedidos por WhatsApp &nbsp;·&nbsp; Entrega en la colonia &nbsp;·&nbsp; Viernes
+        </p>
+      </div>
+      <a href="https://wa.me/50200000000?text=Hola%2C%20quiero%20hacer%20un%20pedido%20de%20Antojos%20%F0%9F%8C%B6%EF%B8%8F"
+         class="btn-wa" target="_blank" rel="noopener" style="font-size:14px;padding:11px 18px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+        Hacer pedido
+      </a>
+    </div>
+  </footer>
+
+  <!-- FLOATING ORDER CHIP -->
+  <button class="aj-order-chip" id="order-chip" hidden onclick="openModal()">
+    <span class="aj-order-count" id="order-count">0</span>
+    <span class="aj-order-label">Tu pedido</span>
+    <span class="aj-order-total" id="order-total">Q0</span>
+  </button>
+
+  <!-- ORDER MODAL -->
+  <div class="aj-modal-backdrop" id="modal-backdrop" onclick="closeModalIfBackdrop(event)">
+    <div class="aj-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="aj-modal-close" onclick="closeModal()" aria-label="Cerrar">×</button>
+      <span class="eyebrow" style="color:var(--salsa);">Confirmar pedido</span>
+      <h2 class="aj-modal-title" id="modal-title">Tu antojo, listo el viernes</h2>
+
+      <ul class="aj-modal-items" id="modal-items"></ul>
+      <div class="aj-modal-total">
+        <span style="font-weight:700;">Total</span>
+        <span class="aj-modal-totalprice" id="modal-total-display">Q0</span>
+      </div>
+
+      <div class="aj-field">
+        <label for="field-name">Tu nombre</label>
+        <input id="field-name" type="text" placeholder="Don Lucho" autocomplete="name" />
+      </div>
+      <div class="aj-field">
+        <label for="field-house">Casa / dirección en la colonia</label>
+        <input id="field-house" type="text" placeholder="Casa 14, calle del cerezo" />
+      </div>
+
+      <button class="btn-primary aj-btn-block" onclick="sendOrder()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+        Enviar por WhatsApp
+      </button>
+      <p class="aj-modal-foot">Te confirmo cuando lo reciba. ¡Gracias, vecino!</p>
+    </div>
+  </div>
+
+  <script>
+    const order = {};
+
+    function addToOrder(id, name, price) {
+      if (!order[id]) order[id] = { name, price, count: 0 };
+      order[id].count++;
+      updateUI();
+      const chip = document.getElementById('order-chip');
+      chip.style.transform = 'scale(1.18)';
+      setTimeout(() => { chip.style.transform = ''; }, 200);
     }
 
-    /* ─── TAB: RED ─────────────────────────────────────────────────────────── */
-    function NetworkNode({ x, y, label, size, color, onClick, selected }) {
-      const [hov, setHov] = useState(false);
-      return (
-        <g transform={`translate(${x},${y})`} onClick={onClick} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)} style={{ cursor:'pointer' }}>
-          <circle r={size} fill={color} fillOpacity={selected?.4:hov?.25:.12} stroke={color} strokeWidth={selected?2:1.5} strokeOpacity={selected?1:hov?.8:.5} />
-          <circle r={size*.35} fill={color} fillOpacity={.8} />
-          {(hov||selected) && (
-            <>
-              <rect x={-label.length*3.2} y={size+5} width={label.length*6.4} height={15} rx={3} fill="#111" fillOpacity={.95} />
-              <text y={size+16} textAnchor="middle" fontSize="9" fill="#f5f5f5" fontFamily="Space Mono">{label}</text>
-            </>
-          )}
-        </g>
-      );
+    function updateUI() {
+      const items = Object.values(order).filter(it => it.count > 0);
+      const totalCount = items.reduce((s, it) => s + it.count, 0);
+      const totalPrice = items.reduce((s, it) => s + it.price * it.count, 0);
+      const chip = document.getElementById('order-chip');
+      chip.hidden = totalCount === 0;
+      document.getElementById('order-count').textContent = totalCount;
+      document.getElementById('order-total').textContent = totalPrice > 0 ? 'Q' + totalPrice : 'Pedido';
+      document.getElementById('modal-items').innerHTML = items.map(it =>
+        '<li><span>×' + it.count + ' ' + it.name + '</span>' +
+        '<span class="aj-modal-itemprice">' +
+        (it.price > 0 ? 'Q' + (it.price * it.count) : 'Precio pendiente') +
+        '</span></li>'
+      ).join('');
+      document.getElementById('modal-total-display').textContent =
+        totalPrice > 0 ? 'Q' + totalPrice : 'Por confirmar';
     }
 
-    function layoutNodos(nodos) {
-      if (!nodos.length) return [];
-      const W=800, H=440, cx=W/2, cy=H/2;
-      const empresas    = nodos.filter(n => n.tipo === 'empresa');
-      const ministerios = nodos.filter(n => n.tipo === 'ministerio');
-      const result = [];
-
-      if (empresas.length > 0) {
-        result.push({ ...empresas[0], x:cx, y:cy, size:38 });
-        empresas.slice(1).forEach((n, i) => {
-          const angle = (2*Math.PI*i) / Math.max(empresas.length-1, 1);
-          result.push({ ...n, x: cx + Math.cos(angle)*175, y: cy + Math.sin(angle)*155, size: 22 });
-        });
-      }
-      ministerios.forEach((n, i) => {
-        const angle = (2*Math.PI*i) / Math.max(ministerios.length, 1) - Math.PI/6;
-        result.push({ ...n, x: cx + Math.cos(angle)*305, y: cy + Math.sin(angle)*195, size: 14 });
-      });
-      return result;
+    function openModal() {
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    function closeModalIfBackdrop(e) {
+      if (e.target === document.getElementById('modal-backdrop')) closeModal();
     }
 
-    function TabRed() {
-      const [nitInput, setNitInput] = useState('');
-      const [nitActivo, setNitActivo] = useState(null);
-      const [sel, setSel] = useState(null);
-
-      const { data: listData } = useAPI('/api/contratistas?sort=riesgo&limit=30', []);
-      const { data: redData, loading } = useAPI(nitActivo ? `/api/red/${nitActivo}` : null, [nitActivo]);
-
-      const positioned = useMemo(() => layoutNodos(redData?.nodos || []), [redData]);
-      const enlaces = redData?.enlaces || [];
-      const nm = useMemo(() => Object.fromEntries(positioned.map(n => [n.nit || n.id, n])), [positioned]);
-
-      const selNode = sel ? positioned.find(n => (n.nit || n.id) === sel) : null;
-      const connEdges = sel ? enlaces.filter(e => e.origen === sel || e.destino === sel) : [];
-      const connNodes = connEdges.map(e => nm[e.origen === sel ? e.destino : e.origen]).filter(Boolean);
-
-      const topEmpresas = listData?.data || [];
-
-      function activar(nit) { setNitActivo(nit); setNitInput(nit); setSel(null); }
-
-      return (
-        <div>
-          {/* Search bar */}
-          <form onSubmit={e => { e.preventDefault(); if (nitInput.trim()) activar(nitInput.trim()); }}
-            style={{ display:'flex', gap:8, marginBottom:12, flexWrap:'wrap' }}>
-            <div style={{ flex:1, minWidth:200, display:'flex', alignItems:'center', gap:8, border:'1px solid rgba(255,255,255,0.08)', borderRadius:6, padding:'8px 12px', background:'rgba(255,255,255,0.02)' }}>
-              <span style={{ color:'#737373', flexShrink:0 }}><Icon.Net /></span>
-              <input value={nitInput} onChange={e => setNitInput(e.target.value)}
-                placeholder="Ingresar NIT de empresa..."
-                style={{ background:'transparent', border:'none', outline:'none', color:'#f5f5f5', fontSize:13, width:'100%', fontFamily:'Space Grotesk' }}
-              />
-            </div>
-            <button type="submit" style={{ padding:'8px 16px', borderRadius:6, background:'rgba(245,158,11,0.12)', border:'1px solid rgba(245,158,11,0.25)', color:'#f59e0b', fontSize:12, fontFamily:'Space Mono', cursor:'pointer' }}>
-              Ver red
-            </button>
-          </form>
-
-          {/* Quick-pick top empresas */}
-          <div style={{ display:'flex', gap:6, flexWrap:'wrap', marginBottom:16 }}>
-            {topEmpresas.slice(0, 6).map(e => (
-              <button key={e.nit} onClick={() => activar(e.nit)}
-                style={{ padding:'4px 10px', borderRadius:4, border:`1px solid ${nitActivo===e.nit?'rgba(245,158,11,0.4)':'rgba(255,255,255,0.07)'}`, background: nitActivo===e.nit?'rgba(245,158,11,0.1)':'rgba(255,255,255,0.01)', color: nitActivo===e.nit?'#f59e0b':'#525252', fontSize:10, fontFamily:'Space Mono', cursor:'pointer', transition:'all 0.15s' }}>
-                {e.nombre.slice(0, 22)}{e.nombre.length>22?'…':''}
-              </button>
-            ))}
-          </div>
-
-          {/* Legend */}
-          <div style={{ display:'flex', gap:20, flexWrap:'wrap', alignItems:'center', marginBottom:12 }}>
-            <div style={{ fontSize:12, color:'#737373' }}>
-              {nitActivo ? 'Haz clic en un nodo para ver detalles' : 'Selecciona una empresa para visualizar su red'}
-            </div>
-            <div style={{ display:'flex', gap:16 }}>
-              {[{c:'#ef4444',l:'Crítico'},{c:'#f59e0b',l:'Alto'},{c:'#eab308',l:'Medio'},{c:'#3b82f6',l:'Ministerio'}].map((l,i) => (
-                <div key={i} style={{ display:'flex', alignItems:'center', gap:6 }}>
-                  <div style={{ width:8, height:8, borderRadius:'50%', background:l.c }} />
-                  <span style={{ fontSize:11, color:'#737373', fontFamily:'Space Mono' }}>{l.l}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Graph */}
-          <div style={{ border:'1px solid rgba(255,255,255,0.06)', borderRadius:8, overflow:'hidden', background:'rgba(255,255,255,0.01)', position:'relative' }}>
-            {loading && (
-              <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(9,9,11,0.75)', zIndex:10 }}>
-                <span style={{ fontSize:12, color:'#737373', fontFamily:'Space Mono' }}>Cargando red...</span>
-              </div>
-            )}
-            <svg viewBox="0 0 800 440" width="100%" style={{ display:'block', minHeight:300 }}>
-              <defs><pattern id="grid2" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="1"/></pattern></defs>
-              <rect width="800" height="440" fill="url(#grid2)" />
-              {!nitActivo && !loading && (
-                <text x="400" y="225" textAnchor="middle" fill="#404040" fontSize="13" fontFamily="Space Mono">
-                  Ingresa un NIT o selecciona una empresa arriba
-                </text>
-              )}
-              {enlaces.map((e, i) => {
-                const f = nm[e.origen]; const t = nm[e.destino];
-                if (!f || !t) return null;
-                const hi = sel===e.origen || sel===e.destino;
-                const isMin = t?.tipo === 'ministerio' || f?.tipo === 'ministerio';
-                return <line key={i} x1={f.x} y1={f.y} x2={t.x} y2={t.y}
-                  stroke={hi?'#f59e0b':'rgba(255,255,255,0.08)'} strokeWidth={hi?1.5:1} strokeDasharray={isMin?'4,4':'none'} />;
-              })}
-              {positioned.map(n => {
-                const id = n.nit || n.id;
-                const color = n.tipo === 'ministerio' ? '#3b82f6' : riskColor(n.riesgo || 0);
-                return <NetworkNode key={id} x={n.x} y={n.y} label={(n.nombre||'').slice(0,20)} size={n.size||20}
-                  color={color} selected={sel===id} onClick={() => setSel(sel===id?null:id)} />;
-              })}
-            </svg>
-          </div>
-
-          {/* Node detail */}
-          {selNode && (
-            <div style={{ marginTop:16, border:'1px solid rgba(245,158,11,0.2)', borderRadius:8, padding:16, background:'rgba(245,158,11,0.02)' }}>
-              <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:10 }}>
-                <div style={{ width:10, height:10, borderRadius:'50%', background: selNode.tipo==='ministerio'?'#3b82f6':riskColor(selNode.riesgo||0) }} />
-                <span style={{ fontSize:14, fontWeight:600, color:'#f5f5f5' }}>{selNode.nombre}</span>
-                {selNode.riesgo > 0 && <RiskPill value={selNode.riesgo} />}
-                {selNode.nit && <span style={{ fontSize:11, fontFamily:'Space Mono', color:'#525252' }}>NIT {selNode.nit}</span>}
-              </div>
-              {selNode.monto_total > 0 && (
-                <div style={{ fontSize:12, color:'#737373', marginBottom:8 }}>
-                  Monto total: <span style={{ color:'#f5f5f5', fontFamily:'Space Mono' }}>{fmtFull(selNode.monto_total)}</span>
-                </div>
-              )}
-              <div style={{ fontSize:12, color:'#737373', marginBottom:8 }}>
-                Conexiones: {connNodes.length} entidad{connNodes.length!==1?'es':''}
-              </div>
-              <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-                {connNodes.map((cn, ci) => (
-                  <button key={ci} onClick={() => cn.nit && activar(cn.nit)}
-                    style={{ fontSize:11, padding:'3px 10px', borderRadius:4, fontFamily:'Space Mono', background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', color:'#a3a3a3', cursor:cn.nit?'pointer':'default' }}>
-                    {cn.nombre}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      );
+    function sendOrder() {
+      const name = document.getElementById('field-name').value.trim();
+      const house = document.getElementById('field-house').value.trim();
+      const items = Object.values(order).filter(it => it.count > 0);
+      if (!items.length) return;
+      const lines = items.map(it =>
+        '• ' + it.count + 'x ' + it.name +
+        (it.price > 0 ? ' — Q' + (it.price * it.count) : ' (precio pendiente)')
+      ).join('\n');
+      const total = items.reduce((s, it) => s + it.price * it.count, 0);
+      const parts = [
+        '¡Hola! Quiero hacer un pedido de Antojos 🌶️', '',
+        lines,
+        total > 0 ? '\nTotal: Q' + total : '',
+        name ? '\nNombre: ' + name : '',
+        house ? 'Dirección: ' + house : '',
+        '\n¡Gracias!'
+      ].filter(Boolean);
+      window.open('https://wa.me/50200000000?text=' + encodeURIComponent(parts.join('\n')), '_blank');
+      closeModal();
     }
 
-    /* ─── HEADER ───────────────────────────────────────────────────────────── */
-    function Header({ stats, apiOk, onScrape, scraping }) {
-      return (
-        <header style={{ borderBottom:'1px solid rgba(255,255,255,0.06)', padding:'0 24px', position:'sticky', top:0, zIndex:100, background:'rgba(9,9,11,0.92)', backdropFilter:'blur(12px)' }}>
-          <div style={{ maxWidth:1400, margin:'0 auto', height:56, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-            <div style={{ display:'flex', alignItems:'center', gap:16 }}>
-              <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                <div style={{ width:28, height:28, borderRadius:6, background:'rgba(245,158,11,0.15)', border:'1px solid rgba(245,158,11,0.3)', display:'flex', alignItems:'center', justifyContent:'center', color:'#f59e0b' }}>
-                  <Icon.Shield />
-                </div>
-                <span style={{ fontSize:15, fontWeight:700, color:'#f5f5f5', letterSpacing:'-0.01em' }}>GuateTransparente</span>
-              </div>
-              <div style={{ height:16, width:1, background:'rgba(255,255,255,0.1)' }} />
-              <span style={{ fontSize:11, color:'#525252', fontFamily:'Space Mono' }}>SICOIN · GUATECOMPRAS · SAT</span>
-            </div>
-            <div style={{ display:'flex', alignItems:'center', gap:16 }}>
-              <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-                <div className="live-dot" style={{ width:6, height:6, borderRadius:'50%', background: apiOk ? '#10b981' : '#ef4444' }} />
-                <span style={{ fontSize:11, color:'#525252', fontFamily:'Space Mono' }}>
-                  {apiOk ? 'API conectada' : 'API offline'}
-                </span>
-              </div>
-              {stats && (
-                <span style={{ fontSize:11, color:'#525252', fontFamily:'Space Mono' }}>
-                  {stats.alertas_activas} alertas activas
-                </span>
-              )}
-              <button
-                onClick={onScrape}
-                disabled={scraping}
-                style={{ display:'flex', alignItems:'center', gap:6, fontSize:11, color: scraping ? '#525252' : '#737373', fontFamily:'Space Mono', padding:'5px 10px', border:'1px solid rgba(255,255,255,0.08)', borderRadius:5, background:'transparent', cursor: scraping ? 'default' : 'pointer' }}>
-                <Icon.Refresh />
-                {scraping ? 'Scrapeando...' : 'Iniciar scrape'}
-              </button>
-            </div>
-          </div>
-        </header>
-      );
-    }
-
-    /* ─── APP ──────────────────────────────────────────────────────────────── */
-    const TABS = [
-      {id:'contratos',    label:'Contratos',       icon:Icon.File,  badgeKey:'critContratos'},
-      {id:'contratistas', label:'Contratistas',    icon:Icon.Build },
-      {id:'alertas',      label:'Alertas',         icon:Icon.Alert, badgeKey:'alertas_criticas'},
-      {id:'ministerios',  label:'Ministerios',     icon:Icon.Trend },
-      {id:'red',          label:'Red Empresarial', icon:Icon.Net   },
-    ];
-
-    function App() {
-      const [tab, setTab]       = useState('contratos');
-      const [apiOk, setApiOk]   = useState(false);
-      const [scraping, setScraping] = useState(false);
-
-      const { data: stats, loading: statsLoading } = useAPI('/api/stats', []);
-
-      // Verificar conexión API
-      useEffect(() => {
-        apiFetch('/api/health').then(() => setApiOk(true)).catch(() => setApiOk(false));
-        const t = setInterval(() => {
-          apiFetch('/api/health').then(() => setApiOk(true)).catch(() => setApiOk(false));
-        }, 30_000);
-        return () => clearInterval(t);
-      }, []);
-
-      function handleScrape() {
-        if (scraping) return;
-        setScraping(true);
-        fetch(API_BASE + '/api/scrape', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ maxPaginas:10 }) })
-          .then(() => setTimeout(() => setScraping(false), 60_000))
-          .catch(() => setScraping(false));
-      }
-
-      return (
-        <div style={{ minHeight:'100dvh', background:'#09090b' }}>
-          <Header stats={stats} apiOk={apiOk} onScrape={handleScrape} scraping={scraping} />
-
-          <main style={{ maxWidth:1400, margin:'0 auto', padding:'32px 24px' }}>
-
-            {/* Hero */}
-            <div style={{ marginBottom:32 }}>
-              <div style={{ marginBottom:8 }}>
-                <span style={{ fontSize:11, fontFamily:'Space Mono', color:'#525252', letterSpacing:'0.08em' }}>
-                  MINISTERIO DE FINANZAS PÚBLICAS — DATOS ABIERTOS — 2024
-                </span>
-              </div>
-              <h1 style={{ fontSize:'clamp(1.5rem,4vw,2.25rem)', fontWeight:700, color:'#f5f5f5', letterSpacing:'-0.02em', lineHeight:1.1, marginBottom:4 }}>
-                Rastreador de Gasto Público
-              </h1>
-              <p style={{ fontSize:14, color:'#737373', maxWidth:'60ch' }}>
-                Scraping automatizado de SICOIN y Guatecompras. Cruza contratos, detecta anomalías y expone redes de corrupción.
-              </p>
-            </div>
-
-            {/* Stats */}
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))', gap:12, marginBottom:32 }}>
-              <StatCard label="Contratos rastreados" value={stats?.total_contratos?.toLocaleString('es-GT')||'—'} sub="Año fiscal 2024" icon={<Icon.File />} loading={statsLoading} />
-              <StatCard label="Gasto total" value={fmt(stats?.monto_total)} sub={stats ? fmtFull(stats.monto_total) : '—'} icon={<Icon.Trend />} loading={statsLoading} />
-              <StatCard label="Contratos de riesgo" value={stats?.contratos_riesgo_alto?.toLocaleString()||'—'} sub={stats ? `${fmt(stats.monto_riesgo)} en exposición` : '—'} accent="#ef4444" icon={<Icon.Alert />} loading={statsLoading} />
-              <StatCard label="Alertas activas" value={stats?.alertas_activas?.toString()||'—'} sub={`${stats?.alertas_criticas||0} críticas`} accent="#f59e0b" icon={<Icon.Alert />} loading={statsLoading} />
-              <StatCard label="Ahorro potencial" value={fmt(stats?.ahorro_potencial)} sub="Si se eliminan irregularidades" accent="#10b981" icon={<Icon.Shield />} loading={statsLoading} />
-            </div>
-
-            {/* Tabs */}
-            <div style={{ display:'flex', gap:0, marginBottom:24, borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
-              {TABS.map(t => {
-                const isActive = tab === t.id;
-                const IcComp = t.icon;
-                const badge = t.badgeKey === 'alertas_criticas' ? stats?.alertas_criticas : null;
-                return (
-                  <button key={t.id} onClick={() => setTab(t.id)}
-                    className={isActive ? 'tab-active' : 'tab-inactive'}
-                    style={{ display:'flex', alignItems:'center', gap:7, padding:'10px 18px', fontSize:13, fontWeight:500, background:'transparent', cursor:'pointer', fontFamily:'Space Grotesk', transition:'color 0.15s' }}>
-                    <IcComp />
-                    {t.label}
-                    {badge > 0 && (
-                      <span style={{ background:'#ef4444', color:'#fff', borderRadius:3, fontSize:10, padding:'1px 5px', fontFamily:'Space Mono' }}>{badge}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Content */}
-            {tab === 'contratos'    && <TabContratos />}
-            {tab === 'contratistas' && <TabContratistas />}
-            {tab === 'alertas'      && <TabAlertas />}
-            {tab === 'ministerios'  && <TabMinisterios />}
-            {tab === 'red'          && <TabRed />}
-
-          </main>
-
-          <footer style={{ borderTop:'1px solid rgba(255,255,255,0.06)', padding:24, marginTop:64 }}>
-            <div style={{ maxWidth:1400, margin:'0 auto', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
-              <div style={{ fontSize:11, fontFamily:'Space Mono', color:'#525252' }}>
-                Fuentes: minfin.gob.gt · guatecompras.gt · sat.gob.gt · Actualización cada 6h
-              </div>
-              <div style={{ fontSize:11, fontFamily:'Space Mono', color:'#525252' }}>
-                GuateTransparente — Datos abiertos para ciudadanos
-              </div>
-            </div>
-          </footer>
-        </div>
-      );
-    }
-
-    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    document.getElementById('hero-cta').addEventListener('click', function () {
+      document.getElementById('menu').scrollIntoView({ behavior: 'smooth' });
+    });
   </script>
+
 </body>
 </html>

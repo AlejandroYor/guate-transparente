@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 180" width="480" height="180">
+  <defs>
+    
+  </defs>
+  
+  <g transform="translate(34, 56)">
+    <path d="M 0 8 Q 10 -4 22 4 Q 32 12 28 26 Q 22 40 8 36 Q -4 30 0 8 Z" fill="#C8341B"></path>
+    <path d="M 14 -2 Q 18 -10 26 -8 Q 22 -2 18 2" fill="#6B8E23"></path>
+  </g>
+  <text x="78" y="118" class="word">Antojos</text>
+  <text x="80" y="148" class="sub">hechos en casa</text>
+</svg>
